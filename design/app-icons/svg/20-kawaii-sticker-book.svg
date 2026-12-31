@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>漫匣 ManXia · 20 团子书宝（可爱贴纸 / Kawaii Doodle）</title>
+  <desc>奶油黄放射底上的白色模切贴纸：圆滚滚的摊书宝宝带腮红微笑、头顶琥珀书签与星星彩纸，轻松亲和，适合年轻用户。</desc>
+  <defs>
+    <clipPath id="tile"><rect x="16" y="16" width="480" height="480" rx="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+<defs>
+  <linearGradient id="b20" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF0B8"/><stop offset=".55" stop-color="#FFE08F"/><stop offset="1" stop-color="#FFCF7D"/></linearGradient>
+  <linearGradient id="pl20" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF7"/><stop offset="1" stop-color="#FFF0D5"/></linearGradient>
+  <linearGradient id="pr20" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF0D2"/><stop offset="1" stop-color="#FFD59E"/></linearGradient>
+  <linearGradient id="bm20" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD166"/><stop offset="1" stop-color="#FFA53D"/></linearGradient>
+  <filter id="st20" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="16" stdDeviation="12" flood-color="#9A5A1E" flood-opacity=".32"/></filter>
+  <filter id="st20s" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="6" stdDeviation="4" flood-color="#A86425" flood-opacity=".28"/></filter>
+</defs>
+<rect width="512" height="512" fill="url(#b20)"/>
+<g opacity=".4">
+  <path d="M256 256 L256 -120 L344 -120 Z" fill="#FFF8DA"/><path d="M256 256 L472 -40 L560 28 Z" fill="#FFF8DA"/><path d="M256 256 L650 156 L652 280 Z" fill="#FFF8DA"/>
+  <path d="M256 256 L256 632 L168 632 Z" fill="#FFF8DA"/><path d="M256 256 L40 552 L-48 484 Z" fill="#FFF8DA"/><path d="M256 256 L-138 356 L-140 232 Z" fill="#FFF8DA"/>
+</g>
+<g fill="#FFFFFF" opacity=".55">
+  <circle cx="90" cy="120" r="9"/><circle cx="428" cy="98" r="6"/><circle cx="430" cy="408" r="10"/><circle cx="88" cy="398" r="6"/><circle cx="256" cy="70" r="4"/>
+</g>
+<g filter="url(#st20s)">
+  <path d="M112 114 L120 128 L136 130 L124 141 L126 157 L112 149 L98 157 L100 141 L88 130 L104 128 Z" fill="#FFFDF5" stroke="#5B3A29" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M398 180 C388 164 398 146 416 148 C422 132 446 130 454 148 C470 150 476 170 462 180 Z" fill="#FF9AA2" stroke="#5B3A29" stroke-width="6" stroke-linejoin="round"/>
+  <circle cx="118" cy="392" r="13" fill="#7CC7BA" stroke="#5B3A29" stroke-width="6"/>
+  <circle cx="404" cy="368" r="10" fill="#FFFDF5" stroke="#5B3A29" stroke-width="5"/>
+  <path d="M404 122 L410 136 L426 140 L412 148 L408 164 L398 150 L382 148 L394 138 Z" fill="#FFD166" stroke="#5B3A29" stroke-width="5" stroke-linejoin="round"/>
+</g>
+<g fill="none" stroke="#FFFDF5" stroke-width="46" stroke-linejoin="round" stroke-linecap="round" filter="url(#st20)">
+  <path d="M256 190 C214 152 154 146 100 170 C86 176 80 190 80 204 L80 342 C80 368 100 382 124 376 C166 364 214 372 256 400 Z"/>
+  <path d="M256 190 C298 152 358 146 412 170 C426 176 432 190 432 204 L432 342 C432 368 412 382 388 376 C346 364 298 372 256 400 Z"/>
+  <path d="M310 112 Q310 94 328 94 L366 94 Q384 94 384 112 L384 230 Q384 246 368 238 L347 224 L326 238 Q310 246 310 230 Z"/>
+</g>
+<g filter="url(#st20s)">
+  <path d="M312 110 Q312 96 326 96 L364 96 Q378 96 378 110 L378 230 Q378 244 364 236 L345 224 L326 236 Q312 244 312 230 Z" fill="url(#bm20)" stroke="#5B3A29" stroke-width="10" stroke-linejoin="round"/>
+</g>
+<path d="M330 118 Q330 110 338 110 L356 110" fill="none" stroke="#FFF2C4" stroke-width="7" stroke-linecap="round" opacity=".8"/>
+<g transform="translate(350 88) rotate(10)" filter="url(#st20s)">
+  <path d="M0 0 C-20 -18 -34 -4 -28 10 C-22 20 -8 14 0 8 C8 14 22 20 28 10 C34 -4 20 -18 0 0 Z" fill="#FF8C94" stroke="#5B3A29" stroke-width="6" stroke-linejoin="round"/>
+  <circle r="8" fill="#FFB3B8" stroke="#5B3A29" stroke-width="6"/>
+</g>
+<g filter="url(#st20s)">
+  <path d="M256 190 C214 152 154 146 100 170 C86 176 80 190 80 204 L80 342 C80 368 100 382 124 376 C166 364 214 372 256 400 Z" fill="url(#pl20)" stroke="#5B3A29" stroke-width="11" stroke-linejoin="round"/>
+  <path d="M256 190 C298 152 358 146 412 170 C426 176 432 190 432 204 L432 342 C432 368 412 382 388 376 C346 364 298 372 256 400 Z" fill="url(#pr20)" stroke="#5B3A29" stroke-width="11" stroke-linejoin="round"/>
+</g>
+<path d="M256 192 L256 398" stroke="#5B3A29" stroke-width="11" stroke-linecap="round"/>
+<ellipse cx="164" cy="304" rx="22" ry="12" fill="#FF9AA2" opacity=".62"/>
+<ellipse cx="348" cy="304" rx="22" ry="12" fill="#FF9AA2" opacity=".62"/>
+<circle cx="208" cy="274" r="15" fill="#5B3A29"/><circle cx="304" cy="274" r="15" fill="#5B3A29"/>
+<circle cx="213" cy="268" r="5.5" fill="#FFFFFF"/><circle cx="309" cy="268" r="5.5" fill="#FFFFFF"/>
+<circle cx="203" cy="280" r="2.4" fill="#FFFFFF" opacity=".8"/><circle cx="299" cy="280" r="2.4" fill="#FFFFFF" opacity=".8"/>
+<path d="M240 304 Q256 324 272 304" fill="none" stroke="#5B3A29" stroke-width="8" stroke-linecap="round"/>
+<path d="M250 314 Q256 320 262 314" fill="none" stroke="#FF8C94" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+<path d="M102 190 C140 170 184 172 216 192" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" opacity=".75"/>
+<path d="M296 192 C328 172 372 170 410 190" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" opacity=".55"/>
+<path d="M234 118 L240 132 L254 138 L240 144 L234 160 L228 144 L214 138 L228 132 Z" fill="#FFFDF5" stroke="#5B3A29" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+</svg>

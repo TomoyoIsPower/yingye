@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>漫匣 ManXia · 03 墨线书签（暗底线性极简）</title>
+  <desc>深墨底 + 奶油细线条勾出摊开的书，琥珀色书签作为唯一亮色；细线暗示自动翻页的轻量与沉浸阅读。</desc>
+  <defs>
+    <clipPath id="tile"><rect x="16" y="16" width="480" height="480" rx="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+<defs>
+  <linearGradient id="b03" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2D231B"/><stop offset="1" stop-color="#17110D"/></linearGradient>
+  <radialGradient id="g03" cx=".5" cy=".46" r=".55"><stop offset="0" stop-color="#FFB84D" stop-opacity=".14"/><stop offset="1" stop-color="#FFB84D" stop-opacity="0"/></radialGradient>
+  <linearGradient id="bm03" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD47F"/><stop offset="1" stop-color="#FFA93A"/></linearGradient>
+  <filter id="glow03" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="0" stdDeviation="10" flood-color="#FFB84D" flood-opacity=".35"/></filter>
+</defs>
+<rect width="512" height="512" fill="url(#b03)"/>
+<rect width="512" height="512" fill="url(#g03)"/>
+<!-- 外圈细弧：自动翻页的循环轨迹 -->
+<path d="M114 152 A170 170 0 0 1 408 166" fill="none" stroke="#FFB84D" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+<path d="M397 142 L410 168 L382 166" fill="none" stroke="#FFB84D" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>
+<!-- 线性摊开书 -->
+<g fill="none" stroke="#FFF3E2" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M90 196 C152 171 216 178 256 214 L256 380 C216 348 152 338 90 360 Z"/>
+  <path d="M422 196 C360 171 296 178 256 214 L256 380 C296 348 360 338 422 360 Z"/>
+  <path d="M256 214 L256 380" stroke-width="11" opacity=".72"/>
+</g>
+<!-- 内页行 -->
+<g fill="none" stroke="#FFD9A4" stroke-width="7" stroke-linecap="round" opacity=".62">
+  <path d="M126 234 C160 223 194 224 224 238"/><path d="M126 268 C156 258 186 258 212 268"/><path d="M126 302 C150 294 176 294 198 300"/>
+  <path d="M386 234 C352 223 318 224 288 238"/><path d="M386 268 C356 258 326 258 300 268"/><path d="M386 302 C362 294 336 294 314 300"/>
+</g>
+<!-- 琥珀书签 -->
+<g filter="url(#glow03)">
+  <path d="M328 112 L378 112 L378 246 L353 224 L328 246 Z" fill="url(#bm03)"/>
+</g>
+<path d="M344 124 L344 204" stroke="#FFF1D0" stroke-width="5" stroke-linecap="round" opacity=".52"/>
+<circle cx="256" cy="92" r="7" fill="#FFF3E2" opacity=".85"/>
+<circle cx="256" cy="422" r="6" fill="#FFB84D" opacity=".8"/>
+  </g>
+</svg>

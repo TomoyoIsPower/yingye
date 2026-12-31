@@ -1,0 +1,355 @@
+[
+  {
+    "number": 1,
+    "slug": "01-amber-tome",
+    "name": "琥珀摊书",
+    "style": "品牌经典扁平",
+    "style_en": "Warm Brand Flat",
+    "concept": "延续现版「摊开的奶油书页 + 琥珀书签」，陶土渐变底加纸纹颗粒与柔影，是品牌识别最稳的升级版。",
+    "colors": [
+      "#C96A1E",
+      "#7B3510",
+      "#FFF4E2",
+      "#FFC15E"
+    ],
+    "recommend": true,
+    "svg": "svg/01-amber-tome.svg",
+    "png": "png/01-amber-tome.png"
+  },
+  {
+    "number": 2,
+    "slug": "02-paper-fold",
+    "name": "纸页折光",
+    "style": "柔和几何 / 折纸",
+    "style_en": "Soft Origami / Material",
+    "concept": "奶油纸底上的折纸书页：外层琥珀、内页奶油，两翼像翻开的「M」与蝴蝶，红陶书签点亮收藏/阅读。",
+    "colors": [
+      "#FFF8EE",
+      "#F2A65A",
+      "#E0533D",
+      "#9BC1A0"
+    ],
+    "recommend": true,
+    "svg": "svg/02-paper-fold.svg",
+    "png": "png/02-paper-fold.png"
+  },
+  {
+    "number": 3,
+    "slug": "03-ink-line-bookmark",
+    "name": "墨线书签",
+    "style": "暗底线性极简",
+    "style_en": "Minimal Line Art",
+    "concept": "深墨底 + 奶油细线条勾出摊开的书，琥珀色书签作为唯一亮色；细线暗示自动翻页的轻量与沉浸阅读。",
+    "colors": [
+      "#201813",
+      "#FFF3E2",
+      "#FFB84D"
+    ],
+    "recommend": false,
+    "svg": "svg/03-ink-line-bookmark.svg",
+    "png": "png/03-ink-line-bookmark.png"
+  },
+  {
+    "number": 4,
+    "slug": "04-man-seal",
+    "name": "漫印",
+    "style": "新中式印章",
+    "style_en": "Neo-Chinese Seal",
+    "concept": "琥珀金线框内的朱砂方印，中央一枚「漫」字，下方金色书签流苏；东方文化气质与品牌名直接绑定。",
+    "colors": [
+      "#1C1511",
+      "#C84B31",
+      "#F5E6CF",
+      "#E8B86A"
+    ],
+    "recommend": true,
+    "svg": "svg/04-man-seal.svg",
+    "png": "png/04-man-seal.png"
+  },
+  {
+    "number": 5,
+    "slug": "05-pixel-cartridge",
+    "name": "像素漫画匣",
+    "style": "8-bit 像素艺术",
+    "style_en": "Retro Pixel Art",
+    "concept": "深夜蓝底上的像素摊书、金色像素书签与彩色星点，像掌机里的漫画卡带，俏皮又极客。",
+    "colors": [
+      "#1D1B3A",
+      "#FFF1D6",
+      "#E76F51",
+      "#4ECDC4",
+      "#FFC857"
+    ],
+    "recommend": false,
+    "svg": "svg/05-pixel-cartridge.svg",
+    "png": "png/05-pixel-cartridge.png"
+  },
+  {
+    "number": 6,
+    "slug": "06-manga-halftone",
+    "name": "网点冲击",
+    "style": "日漫网点 / 波普分镜",
+    "style_en": "Manga Screentone",
+    "concept": "珊瑚红日轮 + 黑色漫画网点 + 速度线，中央粗描边摊书与页角翻飞，热血少年漫的封面冲击感。",
+    "colors": [
+      "#FFF4E4",
+      "#1C1714",
+      "#E4572E",
+      "#FFC857"
+    ],
+    "recommend": false,
+    "svg": "svg/06-manga-halftone.svg",
+    "png": "png/06-manga-halftone.png"
+  },
+  {
+    "number": 7,
+    "slug": "07-sumi-ink-scroll",
+    "name": "水墨漫卷",
+    "style": "新中式水墨 / 写意",
+    "style_en": "Sumi-e Ink Scroll",
+    "concept": "宣纸底色上的墨色摊书与朱砂落日，飞白笔触、墨点与一抹朱红书签，像展开一卷画册。",
+    "colors": [
+      "#F1E5D1",
+      "#2A221D",
+      "#8B4A35",
+      "#C34A32"
+    ],
+    "recommend": false,
+    "svg": "svg/07-sumi-ink-scroll.svg",
+    "png": "png/07-sumi-ink-scroll.png"
+  },
+  {
+    "number": 8,
+    "slug": "08-glass-night-reader",
+    "name": "夜读琉璃",
+    "style": "暗色玻璃拟态",
+    "style_en": "Dark Glassmorphism",
+    "concept": "深靛夜色中的暖橙/珊瑚/青色光晕，磨砂玻璃书页与发光琥珀书签；适合夜间护眼阅读与现代化商店展示。",
+    "colors": [
+      "#151B31",
+      "#8B5CF6",
+      "#FFB84D",
+      "#FF7A6B",
+      "#34D3C8"
+    ],
+    "recommend": true,
+    "svg": "svg/08-glass-night-reader.svg",
+    "png": "png/08-glass-night-reader.png"
+  },
+  {
+    "number": 9,
+    "slug": "09-neon-night-reader",
+    "name": "霓虹翻页",
+    "style": "赛博朋克霓虹",
+    "style_en": "Cyberpunk Neon",
+    "concept": "墨黑底上的青/品红霓虹书页与琥珀翻页箭头，透视网格和 SMB 信号节点，表现自动翻页、无线书源与夜间模式。",
+    "colors": [
+      "#090B1A",
+      "#4DE8FF",
+      "#FF4FD8",
+      "#FFB84D"
+    ],
+    "recommend": false,
+    "svg": "svg/09-neon-night-reader.svg",
+    "png": "png/09-neon-night-reader.png"
+  },
+  {
+    "number": 10,
+    "slug": "10-isometric-comic-box",
+    "name": "等距漫匣",
+    "style": "等距 2.5D 立体",
+    "style_en": "Isometric 3D / 2.5D",
+    "concept": "等距视角的奶油摊书与悬浮的 SMB/本地漫画方块，虚线连接成局域网书源；几何明暗面自带空间感。",
+    "colors": [
+      "#FFF1DF",
+      "#FFE1BD",
+      "#9A4A12",
+      "#3C9D95",
+      "#ED7B52"
+    ],
+    "recommend": false,
+    "svg": "svg/10-isometric-comic-box.svg",
+    "png": "png/10-isometric-comic-box.png"
+  },
+  {
+    "number": 11,
+    "slug": "11-clay-frosted-book",
+    "name": "奶油粘土书",
+    "style": "粘土拟物 3D",
+    "style_en": "Claymorphism",
+    "concept": "蜜桃粉紫渐变底上的软糯粘土摊书，圆润奶油页、橘粉书签、白色高光与蓬松投影，亲和又治愈。",
+    "colors": [
+      "#FFE9E2",
+      "#F4D7F0",
+      "#FFD8AE",
+      "#F5A85B",
+      "#7CC7BA"
+    ],
+    "recommend": false,
+    "svg": "svg/11-clay-frosted-book.svg",
+    "png": "png/11-clay-frosted-book.png"
+  },
+  {
+    "number": 12,
+    "slug": "12-neumorphic-cream",
+    "name": "浮雕奶油",
+    "style": "新拟态 / 柔和立体",
+    "style_en": "Neumorphism",
+    "concept": "暖米色同色系浮雕：通过左上有光、右下投影的柔和挤出效果雕出摊书与淡橘书签，触感温润克制。",
+    "colors": [
+      "#EFE4D6",
+      "#F7EFE4",
+      "#BBA58E",
+      "#D9AE83",
+      "#8B6B52"
+    ],
+    "recommend": false,
+    "svg": "svg/12-neumorphic-cream.svg",
+    "png": "png/12-neumorphic-cream.png"
+  },
+  {
+    "number": 13,
+    "slug": "13-retro-comic-zine",
+    "name": "复古漫画刊",
+    "style": "70s 复古印刷 / 杂志封面",
+    "style_en": "Retro Zine / Print",
+    "concept": "芥末黄底上一本微微倾斜的漫画杂志：珊瑚刊头「漫匣」、粗描边、网点太阳、薄荷绿刊带与书签，像旧书摊淘到的独立漫画。",
+    "colors": [
+      "#F4D35E",
+      "#1E1A16",
+      "#E76F51",
+      "#2A9D8F",
+      "#FFF4DF"
+    ],
+    "recommend": false,
+    "svg": "svg/13-retro-comic-zine.svg",
+    "png": "png/13-retro-comic-zine.png"
+  },
+  {
+    "number": 14,
+    "slug": "14-papercut-sunrise",
+    "name": "层叠纸境",
+    "style": "剪纸艺术 / 层叠光影",
+    "style_en": "Layered Paper Cut",
+    "concept": "深松石绿底上层层叠起的彩纸山丘、奶油纸太阳与一本剪纸摊书，每层带柔和投影，像立体的纸雕书灯。",
+    "colors": [
+      "#173F3A",
+      "#F7EDE2",
+      "#F6BD60",
+      "#F28482",
+      "#84A59D"
+    ],
+    "recommend": false,
+    "svg": "svg/14-papercut-sunrise.svg",
+    "png": "png/14-papercut-sunrise.png"
+  },
+  {
+    "number": 15,
+    "slug": "15-bauhaus-geometric",
+    "name": "包豪斯几何页",
+    "style": "包豪斯 / 瑞士国际主义",
+    "style_en": "Bauhaus / Swiss Poster",
+    "concept": "奶油底、朱红大圆、钴蓝书签与黑墨几何字行：用最少的形状、强网格和对比色，现代、理性、过目不忘。",
+    "colors": [
+      "#F5EBDD",
+      "#D9532F",
+      "#1E1B18",
+      "#2557A7",
+      "#FFF8EF"
+    ],
+    "recommend": false,
+    "svg": "svg/15-bauhaus-geometric.svg",
+    "png": "png/15-bauhaus-geometric.png"
+  },
+  {
+    "number": 16,
+    "slug": "16-lowpoly-origami-book",
+    "name": "折光多面体",
+    "style": "低多边形 / 晶面折纸",
+    "style_en": "Low-Poly / Faceted Gem",
+    "concept": "深青蓝底上的低多边形折纸摊书：左页暖金珊瑚晶面、右页薄荷青绿晶面，棱边高光与晶面书签，科幻又灵动。",
+    "colors": [
+      "#0C2238",
+      "#123C4A",
+      "#FFD27A",
+      "#E98A43",
+      "#4ECDC4",
+      "#2A9D8F"
+    ],
+    "recommend": false,
+    "svg": "svg/16-lowpoly-origami-book.svg",
+    "png": "png/16-lowpoly-origami-book.png"
+  },
+  {
+    "number": 17,
+    "slug": "17-watercolor-journal",
+    "name": "水彩手账书",
+    "style": "水彩手绘 / 温暖手账",
+    "style_en": "Watercolor / Hand-drawn Journal",
+    "concept": "暖白画纸上的水彩晕染摊书：陶土橘、蜂蜜黄与鼠尾草绿自然渗色，墨水手绘轮廓、飞溅水珠与小枝叶，像一本私人的阅读手账。",
+    "colors": [
+      "#FAF3E6",
+      "#D97A52",
+      "#F2B65A",
+      "#A3B18A",
+      "#4B3A2F"
+    ],
+    "recommend": false,
+    "svg": "svg/17-watercolor-journal.svg",
+    "png": "png/17-watercolor-journal.png"
+  },
+  {
+    "number": 18,
+    "slug": "18-monochrome-glyph",
+    "name": "墨玉徽记",
+    "style": "极简高对比剪影",
+    "style_en": "Minimal Monochrome Glyph",
+    "concept": "近黑墨玉底上，用一笔圆头奶油粗线写出像两座书脊页峰的「M」，中央垂下琥珀色书签；48px 小尺寸也一眼可辨。",
+    "colors": [
+      "#14110E",
+      "#FFF4E2",
+      "#FFB84D",
+      "#E7D2B5"
+    ],
+    "recommend": true,
+    "svg": "svg/18-monochrome-glyph.svg",
+    "png": "png/18-monochrome-glyph.png"
+  },
+  {
+    "number": 19,
+    "slug": "19-blueprint-hud",
+    "name": "蓝图漫读",
+    "style": "工程蓝图 / HUD 线框",
+    "style_en": "Blueprint / Technical HUD",
+    "concept": "墨蓝坐标纸上的奶油线框摊书、青色标注、琥珀自动翻页双箭头与 SMB 信号节点，功能极客感与精密工程美学。",
+    "colors": [
+      "#0A1D32",
+      "#143A59",
+      "#E8F4FF",
+      "#67E8F9",
+      "#FFB84D"
+    ],
+    "recommend": false,
+    "svg": "svg/19-blueprint-hud.svg",
+    "png": "png/19-blueprint-hud.png"
+  },
+  {
+    "number": 20,
+    "slug": "20-kawaii-sticker-book",
+    "name": "团子书宝",
+    "style": "可爱贴纸 / Kawaii Doodle",
+    "style_en": "Kawaii Sticker",
+    "concept": "奶油黄放射底上的白色模切贴纸：圆滚滚的摊书宝宝带腮红微笑、头顶琥珀书签与星星彩纸，轻松亲和，适合年轻用户。",
+    "colors": [
+      "#FFE9A8",
+      "#FFD166",
+      "#FFF7E6",
+      "#5B3A29",
+      "#FFB84D",
+      "#FF9AA2"
+    ],
+    "recommend": false,
+    "svg": "svg/20-kawaii-sticker-book.svg",
+    "png": "png/20-kawaii-sticker-book.png"
+  }
+]

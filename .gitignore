@@ -1,0 +1,34 @@
+# Gradle / Android
+.gradle/
+build/
+app/build/
+.idea/
+.openidea/
+*.iml
+local.properties
+
+# Local toolchain caches used while building on this machine
+.toolchain/
+.install/
+
+# Release signing secrets (local only; never commit or distribute; back up offline)
+.signing/
+keystore.properties
+*.jks
+*.keystore
+*.p12
+
+# OS noise
+.DS_Store
+Thumbs.db
+
+# Release/local artifacts (APK is published through GitHub Releases)
+dist/
+samples/
+temp/
+tools/
+error.txt
+
+# Python caches
+__pycache__/
+*.pyc

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>漫匣 ManXia · 12 浮雕奶油（新拟态 / 柔和立体）</title>
+  <desc>暖米色同色系浮雕：通过左上有光、右下投影的柔和挤出效果雕出摊书与淡橘书签，触感温润克制。</desc>
+  <defs>
+    <clipPath id="tile"><rect x="16" y="16" width="480" height="480" rx="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+<defs>
+  <radialGradient id="b12" cx=".28" cy=".22" r="1"><stop offset="0" stop-color="#F8F0E5"/><stop offset=".55" stop-color="#EFE4D6"/><stop offset="1" stop-color="#E7DACB"/></radialGradient>
+  <linearGradient id="pg12" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F8F1E7"/><stop offset="1" stop-color="#EDE1D2"/></linearGradient>
+  <linearGradient id="pg12b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2E8DB"/><stop offset="1" stop-color="#E6D8C7"/></linearGradient>
+  <filter id="neu12" x="-35%" y="-35%" width="170%" height="180%">
+    <feDropShadow dx="14" dy="15" stdDeviation="13" flood-color="#B49D86" flood-opacity=".62"/>
+    <feDropShadow dx="-12" dy="-12" stdDeviation="12" flood-color="#FFFFFF" flood-opacity=".95"/>
+  </filter>
+  <filter id="neu12s" x="-40%" y="-40%" width="180%" height="190%">
+    <feDropShadow dx="8" dy="9" stdDeviation="7" flood-color="#B49D86" flood-opacity=".55"/>
+    <feDropShadow dx="-7" dy="-7" stdDeviation="7" flood-color="#FFFFFF" flood-opacity=".9"/>
+  </filter>
+</defs>
+<rect width="512" height="512" fill="url(#b12)"/>
+<circle cx="256" cy="256" r="208" fill="none" stroke="#FFFFFF" stroke-opacity=".42" stroke-width="3"/>
+<circle cx="256" cy="256" r="211" fill="none" stroke="#B7A18B" stroke-opacity=".18" stroke-width="3"/>
+<g filter="url(#neu12)">
+  <path d="M256 192 C212 158 150 150 92 174 L92 360 C150 338 210 346 256 384 Z" fill="url(#pg12)"/>
+  <path d="M256 192 C300 158 362 150 420 174 L420 360 C362 338 302 346 256 384 Z" fill="url(#pg12b)"/>
+</g>
+<path d="M256 194 L256 382" stroke="#C2AC94" stroke-width="8" stroke-linecap="round" opacity=".75"/>
+<path d="M252 196 L252 378" stroke="#FFF9F0" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+<g fill="none" stroke-linecap="round">
+  <g stroke="#C5AF97" stroke-width="8" opacity=".7">
+    <path d="M120 226 C154 214 190 218 218 232"/><path d="M120 258 C152 247 186 250 212 262"/><path d="M120 290 C148 281 176 283 198 293"/>
+    <path d="M392 226 C358 214 322 218 294 232"/><path d="M392 258 C360 247 326 250 300 262"/><path d="M392 290 C364 281 336 283 314 293"/>
+  </g>
+  <g stroke="#FFF9F0" stroke-width="4" opacity=".86" transform="translate(1 3)">
+    <path d="M120 226 C154 214 190 218 218 232"/><path d="M120 258 C152 247 186 250 212 262"/><path d="M120 290 C148 281 176 283 198 293"/>
+    <path d="M392 226 C358 214 322 218 294 232"/><path d="M392 258 C360 247 326 250 300 262"/><path d="M392 290 C364 281 336 283 314 293"/>
+  </g>
+</g>
+<g filter="url(#neu12s)">
+  <path d="M312 120 Q312 106 326 106 L354 106 Q368 106 368 120 L368 250 Q368 266 352 256 L340 246 L328 258 Q312 266 312 250 Z" fill="#E7BC93"/>
+</g>
+<path d="M331 126 L331 208" stroke="#FFF1DF" stroke-width="6" stroke-linecap="round" opacity=".65"/>
+<circle cx="396" cy="112" r="15" fill="#EFE4D6" stroke="#FFFFFF" stroke-width="3" filter="url(#neu12s)"/>
+<circle cx="396" cy="112" r="5" fill="#D9AE83"/>
+<circle cx="116" cy="382" r="9" fill="#EFE4D6" stroke="#FFFFFF" stroke-width="2" filter="url(#neu12s)"/>
+  </g>
+</svg>

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>漫匣 ManXia · 10 等距漫匣（等距 2.5D 立体）</title>
+  <desc>等距视角的奶油摊书与悬浮的 SMB/本地漫画方块，虚线连接成局域网书源；几何明暗面自带空间感。</desc>
+  <defs>
+    <clipPath id="tile"><rect x="16" y="16" width="480" height="480" rx="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+<defs>
+  <linearGradient id="b10" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF8EE"/><stop offset=".6" stop-color="#FFEBD2"/><stop offset="1" stop-color="#FFDDB9"/></linearGradient>
+  <linearGradient id="pl10" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFCF5"/><stop offset="1" stop-color="#FFE8C8"/></linearGradient>
+  <linearGradient id="pr10" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFEBCF"/><stop offset="1" stop-color="#FFCB98"/></linearGradient>
+  <linearGradient id="bm10" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08D"/><stop offset="1" stop-color="#F59A2B"/></linearGradient>
+  <filter id="sh10" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="16" stdDeviation="14" flood-color="#8C4316" flood-opacity=".25"/></filter>
+</defs>
+<rect width="512" height="512" fill="url(#b10)"/>
+<!-- 等距背景网格 -->
+<g stroke="#D99B67" stroke-width="2" opacity=".2">
+  <path d="M16 184 L256 76 L496 184"/><path d="M16 292 L256 184 L496 292"/><path d="M16 400 L256 292 L496 400"/>
+  <path d="M144 16 L48 480"/><path d="M256 16 L160 480"/><path d="M368 16 L272 480"/><path d="M480 16 L384 480"/>
+</g>
+<circle cx="256" cy="248" r="188" fill="#FFF8EE" opacity=".74"/>
+<!-- 连接虚线：SMB 节点 → 书 -->
+<g fill="none" stroke="#9A4A12" stroke-width="4" stroke-dasharray="4 10" stroke-linecap="round" opacity=".55">
+  <path d="M126 164 L188 230"/><path d="M390 154 L330 222"/>
+</g>
+<!-- 左上青色小方块（SMB / 云） -->
+<g transform="translate(88 122)">
+  <path d="M0 24 L24 12 L48 24 L24 36 Z" fill="#8FDCD4"/><path d="M0 24 L24 36 L24 64 L0 52 Z" fill="#3C9D95"/><path d="M48 24 L24 36 L24 64 L48 52 Z" fill="#2A7E78"/>
+  <path d="M18 24 L24 21 L30 24 L24 27 Z" fill="#FFF8EE" opacity=".75"/>
+</g>
+<!-- 右上珊瑚小方块（本地漫画） -->
+<g transform="translate(386 112)">
+  <path d="M0 22 L22 11 L44 22 L22 33 Z" fill="#FFB28C"/><path d="M0 22 L22 33 L22 60 L0 49 Z" fill="#ED7B52"/><path d="M44 22 L22 33 L22 60 L44 49 Z" fill="#C55A36"/>
+  <path d="M16 22 L22 19 L28 22 L22 25 Z" fill="#FFF8EE" opacity=".7"/>
+</g>
+<!-- 地面投影 -->
+<ellipse cx="256" cy="412" rx="164" ry="26" fill="#8C4316" opacity=".2" filter="url(#sh10)"/>
+<!-- 等距摊书（下层厚度） -->
+<path d="M256 314 L86 238 L86 372 L256 448 Z" fill="#D28A4E"/>
+<path d="M256 314 L426 238 L426 372 L256 448 Z" fill="#B56D38"/>
+<path d="M256 296 L82 218 L82 346 L256 424 Z" fill="#8C4316"/>
+<path d="M256 296 L430 218 L430 346 L256 424 Z" fill="#6E3210"/>
+<!-- 书签（悬浮在书脊上方） -->
+<g filter="url(#sh10)">
+  <path d="M300 116 L360 142 L352 254 L326 236 L300 252 Z" fill="url(#bm10)"/>
+</g>
+<path d="M318 130 L348 144" stroke="#FFF2CE" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+<!-- 等距摊书（上层书页） -->
+<g filter="url(#sh10)">
+  <path d="M256 292 L84 214 L84 344 L256 424 Z" fill="url(#pl10)"/>
+  <path d="M256 292 L428 214 L428 344 L256 424 Z" fill="url(#pr10)"/>
+</g>
+<path d="M256 292 L84 214" stroke="#FFFFFF" stroke-width="4" opacity=".8"/>
+<path d="M256 292 L256 424" stroke="#A85B22" stroke-width="6" stroke-linecap="round"/>
+<!-- 透视文字行 -->
+<g fill="none" stroke="#C68A58" stroke-width="6" stroke-linecap="round" opacity=".7">
+  <path d="M234 326 L116 274"/><path d="M234 354 L116 302"/><path d="M234 382 L134 337"/>
+</g>
+<g fill="none" stroke="#D99A66" stroke-width="6" stroke-linecap="round" opacity=".8">
+  <path d="M278 326 L396 274"/><path d="M278 354 L396 302"/><path d="M278 382 L378 337"/>
+</g>
+<!-- 书页边角高光 -->
+<path d="M256 292 L428 214 L428 344" fill="none" stroke="#FFF4E2" stroke-width="4" opacity=".55"/>
+<!-- 装饰小菱形 -->
+<g fill="#FFC857"><path d="M118 326 L126 338 L118 350 L110 338 Z"/><path d="M404 356 L410 366 L404 376 L398 366 Z"/></g>
+<circle cx="176" cy="128" r="5" fill="#ED7B52"/><circle cx="340" cy="126" r="4" fill="#3C9D95"/>
+  </g>
+</svg>

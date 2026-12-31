@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>漫匣 ManXia · 14 层叠纸境（剪纸艺术 / 层叠光影）</title>
+  <desc>深松石绿底上层层叠起的彩纸山丘、奶油纸太阳与一本剪纸摊书，每层带柔和投影，像立体的纸雕书灯。</desc>
+  <defs>
+    <clipPath id="tile"><rect x="16" y="16" width="480" height="480" rx="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+<defs>
+  <linearGradient id="b14" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22564F"/><stop offset="1" stop-color="#12332F"/></linearGradient>
+  <filter id="pc14" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#041A17" flood-opacity=".5"/></filter>
+  <filter id="pc14s" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#041A17" flood-opacity=".42"/></filter>
+</defs>
+<rect width="512" height="512" fill="url(#b14)"/>
+<g filter="url(#pc14)">
+  <circle cx="366" cy="148" r="78" fill="#F6BD60"/>
+  <circle cx="366" cy="148" r="56" fill="none" stroke="#FFF0C2" stroke-width="5" stroke-dasharray="3 14" stroke-linecap="round"/>
+</g>
+<g fill="#F7EDE2" opacity=".55"><circle cx="112" cy="116" r="5"/><circle cx="166" cy="76" r="3.5"/><circle cx="436" cy="234" r="4"/><circle cx="88" cy="216" r="3.5"/><circle cx="304" cy="84" r="4"/></g>
+<g filter="url(#pc14)">
+  <path d="M16 356 C110 318 188 334 256 362 C330 392 416 360 496 326 L496 516 L16 516 Z" fill="#84A59D"/>
+</g>
+<g filter="url(#pc14)">
+  <path d="M16 396 C100 360 188 372 264 400 C344 430 430 408 496 376 L496 516 L16 516 Z" fill="#F6BD60"/>
+</g>
+<g filter="url(#pc14)">
+  <path d="M16 436 C116 404 208 424 286 446 C358 466 430 446 496 420 L496 516 L16 516 Z" fill="#F28482"/>
+</g>
+<g filter="url(#pc14s)">
+  <path d="M16 466 C128 446 228 458 304 472 C386 486 446 470 496 454 L496 516 L16 516 Z" fill="#F7EDE2"/>
+</g>
+<g fill="#F7EDE2" filter="url(#pc14s)">
+  <path d="M92 192 C96 176 116 170 128 184 C140 174 160 182 160 200 L66 200 C66 182 82 174 92 192 Z"/>
+  <path d="M402 276 C402 264 418 258 428 268 C440 262 452 270 450 284 L380 284 C380 270 392 266 402 276 Z" opacity=".8"/>
+</g>
+<g filter="url(#pc14)">
+  <path d="M256 204 C208 170 146 162 84 182 L84 356 C146 336 208 344 256 378 Z" fill="#F7EDE2"/>
+  <path d="M256 204 C304 170 366 162 428 182 L428 356 C366 336 304 344 256 378 Z" fill="#F6BD60"/>
+</g>
+<g fill="none" stroke="#1C4943" stroke-linecap="round">
+  <path d="M256 206 L256 376" stroke-width="10"/>
+  <path d="M112 224 C150 212 190 218 222 234" stroke-width="10"/>
+  <path d="M112 258 C148 247 186 252 214 266" stroke-width="10"/>
+  <path d="M112 292 C142 284 174 286 198 296" stroke-width="10"/>
+  <path d="M400 224 C362 212 322 218 290 234" stroke-width="10"/>
+  <path d="M400 258 C364 247 326 252 298 266" stroke-width="10"/>
+  <path d="M400 292 C370 284 338 286 314 296" stroke-width="10"/>
+</g>
+<g filter="url(#pc14s)">
+  <path d="M322 112 Q322 102 332 102 L368 102 Q378 102 378 112 L376 248 L349 226 L324 250 Z" fill="#F28482"/>
+</g>
+<path d="M340 120 L340 208" stroke="#FFD9D4" stroke-width="6" stroke-linecap="round" opacity=".65"/>
+<g fill="#1C4943" opacity=".85">
+  <path d="M76 434 C84 412 100 404 116 404 C108 422 96 434 76 434 Z"/><path d="M438 446 C430 424 414 416 398 416 C406 434 418 446 438 446 Z"/>
+</g>
+<circle cx="132" cy="410" r="6" fill="#FFF4E2"/><circle cx="386" cy="432" r="5" fill="#FFF4E2"/>
+<path d="M124 146 L131 162 L148 168 L131 174 L124 190 L117 174 L100 168 L117 162 Z" fill="#F7EDE2" opacity=".9"/>
+  </g>
+</svg>

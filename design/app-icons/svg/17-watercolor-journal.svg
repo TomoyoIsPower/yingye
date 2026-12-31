@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>漫匣 ManXia · 17 水彩手账书（水彩手绘 / 温暖手账）</title>
+  <desc>暖白画纸上的水彩晕染摊书：陶土橘、蜂蜜黄与鼠尾草绿自然渗色，墨水手绘轮廓、飞溅水珠与小枝叶，像一本私人的阅读手账。</desc>
+  <defs>
+    <clipPath id="tile"><rect x="16" y="16" width="480" height="480" rx="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+<defs>
+  <linearGradient id="wl17" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F4B183"/><stop offset=".55" stop-color="#E58A63"/><stop offset="1" stop-color="#D46F58"/></linearGradient>
+  <linearGradient id="wr17" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE6A8"/><stop offset=".55" stop-color="#F5C369"/><stop offset="1" stop-color="#E9AA55"/></linearGradient>
+  <filter id="wc17" x="-25%" y="-25%" width="150%" height="150%">
+    <feTurbulence type="fractalNoise" baseFrequency=".014 .02" numOctaves="2" seed="8" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="34" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feGaussianBlur in="d" stdDeviation="1.4"/>
+  </filter>
+</defs>
+<rect width="512" height="512" fill="#FAF3E6"/>
+<g fill="#C7B49B" opacity=".28">
+  <circle cx="64" cy="72" r="1.6"/><circle cx="434" cy="92" r="1.3"/><circle cx="92" cy="400" r="1.5"/><circle cx="448" cy="420" r="1.8"/>
+  <circle cx="154" cy="54" r="1.2"/><circle cx="372" cy="454" r="1.3"/><circle cx="48" cy="252" r="1.2"/><circle cx="462" cy="262" r="1.4"/>
+</g>
+<g stroke="#D8C8B3" stroke-width="2" stroke-linecap="round" opacity=".5">
+  <path d="M70 108 L112 98"/><path d="M392 72 L438 86"/><path d="M72 438 L126 448"/><path d="M374 462 L430 436"/><path d="M396 194 L456 180"/>
+</g>
+<g filter="url(#wc17)">
+  <ellipse cx="144" cy="156" rx="108" ry="76" fill="#F6C7A5" opacity=".55"/>
+  <ellipse cx="392" cy="386" rx="112" ry="86" fill="#C8D8B6" opacity=".55"/>
+  <ellipse cx="394" cy="132" rx="82" ry="58" fill="#F7D78C" opacity=".55"/>
+  <ellipse cx="112" cy="380" rx="74" ry="58" fill="#EAB0A2" opacity=".45"/>
+</g>
+<g filter="url(#wc17)">
+  <path d="M256 206 C206 168 144 160 82 182 C98 240 98 300 80 358 C146 334 210 344 256 380 Z" fill="url(#wl17)" opacity=".93"/>
+  <path d="M256 206 C306 168 368 160 430 182 C414 240 414 300 432 358 C366 334 302 344 256 380 Z" fill="url(#wr17)" opacity=".93"/>
+</g>
+<g filter="url(#wc17)" opacity=".38">
+  <path d="M102 336 C154 322 204 330 244 354 L244 372 C202 350 154 342 92 356 Z" fill="#B95440"/>
+  <path d="M412 342 C360 326 308 334 268 354 L268 372 C310 350 358 342 420 356 Z" fill="#C88936"/>
+</g>
+<g fill="none" stroke="#4B3A2F" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".88">
+  <path d="M256 206 C208 170 146 160 84 182 C100 240 100 300 82 356 C148 334 210 344 256 380 Z"/>
+  <path d="M256 206 C304 170 366 160 428 182 C412 240 412 300 430 356 C364 334 302 344 256 380 Z"/>
+  <path d="M256 206 L256 380" stroke-width="5"/>
+</g>
+<g fill="none" stroke="#6E4B39" stroke-width="5" stroke-linecap="round" opacity=".72">
+  <path d="M122 232 C158 218 194 222 224 238"/><path d="M122 264 C154 252 188 254 214 266"/><path d="M122 296 C148 288 176 288 198 298"/>
+  <path d="M390 232 C354 218 318 222 288 238"/><path d="M390 264 C358 252 324 254 298 266"/><path d="M390 296 C364 288 336 288 314 298"/>
+</g>
+<g filter="url(#wc17)">
+  <path d="M322 114 L374 106 L382 238 L350 218 L330 248 Z" fill="#D9604E" opacity=".95"/>
+</g>
+<path d="M342 128 L346 196" stroke="#FFE0D2" stroke-width="6" stroke-linecap="round" opacity=".5"/>
+<g fill="#D97A52"><circle cx="78" cy="134" r="7" opacity=".55"/><circle cx="66" cy="158" r="3.5" opacity=".5"/><circle cx="438" cy="294" r="5" opacity=".5"/><circle cx="418" cy="270" r="3" opacity=".4"/></g>
+<g fill="#8FA783"><circle cx="112" cy="316" r="5" opacity=".55"/><circle cx="424" cy="224" r="4" opacity=".5"/></g>
+<g fill="#F2B65A"><circle cx="402" cy="184" r="4" opacity=".7"/><circle cx="150" cy="130" r="3.5" opacity=".55"/></g>
+<g fill="none" stroke="#6F8A6C" stroke-width="5" stroke-linecap="round">
+  <path d="M74 420 C90 400 104 386 126 372"/><path d="M440 420 C424 402 406 392 386 382"/>
+</g>
+<g fill="#9DB596">
+  <ellipse cx="88" cy="402" rx="15" ry="8" transform="rotate(-40 88 402)"/><ellipse cx="106" cy="380" rx="14" ry="7.5" transform="rotate(-48 106 380)"/>
+  <ellipse cx="426" cy="402" rx="15" ry="8" transform="rotate(38 426 402)"/><ellipse cx="406" cy="382" rx="14" ry="7.5" transform="rotate(44 406 382)"/>
+</g>
+<g fill="none" stroke="#D9A441" stroke-width="4" stroke-linecap="round"><path d="M390 104 L390 124 M380 114 L400 114"/><path d="M120 108 L120 122 M113 115 L127 115"/></g>
+  </g>
+</svg>

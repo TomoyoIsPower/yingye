@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>漫匣 ManXia · 18 墨玉徽记（极简高对比剪影）</title>
+  <desc>近黑墨玉底上，用一笔圆头奶油粗线写出像两座书脊页峰的「M」，中央垂下琥珀色书签；48px 小尺寸也一眼可辨。</desc>
+  <defs>
+    <clipPath id="tile"><rect x="16" y="16" width="480" height="480" rx="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+<defs>
+  <radialGradient id="b18" cx=".5" cy=".42" r=".7"><stop offset="0" stop-color="#2A221B"/><stop offset="1" stop-color="#11100D"/></radialGradient>
+  <linearGradient id="bm18" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD47F"/><stop offset="1" stop-color="#FF9E3D"/></linearGradient>
+  <filter id="glow18" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity=".55"/></filter>
+  <filter id="amber18" x="-60%" y="-30%" width="220%" height="170%"><feDropShadow dx="0" dy="0" stdDeviation="11" flood-color="#FFB84D" flood-opacity=".42"/></filter>
+</defs>
+<rect width="512" height="512" fill="url(#b18)"/>
+<circle cx="256" cy="252" r="202" fill="none" stroke="#FFF4E2" stroke-opacity=".1" stroke-width="3"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow18)">
+  <path d="M96 390 L96 250 C96 170 148 124 208 124 C240 124 256 150 256 204" stroke="#FFF4E2" stroke-width="58"/>
+  <path d="M416 390 L416 250 C416 170 364 124 304 124 C272 124 256 150 256 204" stroke="#EAD8C0" stroke-width="58"/>
+</g>
+<path d="M96 258 C96 180 146 130 206 130" fill="none" stroke="#FFFFFF" stroke-opacity=".38" stroke-width="11" stroke-linecap="round"/>
+<g filter="url(#amber18)">
+  <path d="M236 214 Q236 198 252 198 L260 198 Q276 198 276 214 L276 420 L256 398 L236 422 Z" fill="url(#bm18)"/>
+</g>
+<path d="M248 218 L248 372" stroke="#FFF1CE" stroke-width="6" stroke-linecap="round" opacity=".55"/>
+<circle cx="400" cy="404" r="9" fill="#FFF4E2" opacity=".85"/>
+<circle cx="112" cy="404" r="5" fill="#FFB84D" opacity=".8"/>
+  </g>
+</svg>

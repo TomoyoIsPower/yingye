@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>漫匣 ManXia · 02 纸页折光（柔和几何 / 折纸）</title>
+  <desc>奶油纸底上的折纸书页：外层琥珀、内页奶油，两翼像翻开的「M」与蝴蝶，红陶书签点亮收藏/阅读。</desc>
+  <defs>
+    <clipPath id="tile"><rect x="16" y="16" width="480" height="480" rx="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+<defs>
+  <linearGradient id="b02" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#FFFBF4"/><stop offset=".6" stop-color="#FFF2E3"/><stop offset="1" stop-color="#FFE3CA"/>
+  </linearGradient>
+  <linearGradient id="ol02" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7B267"/><stop offset="1" stop-color="#D97B2B"/></linearGradient>
+  <linearGradient id="or02" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C46520"/><stop offset="1" stop-color="#934113"/></linearGradient>
+  <linearGradient id="in02" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF8"/><stop offset="1" stop-color="#FFE7C4"/></linearGradient>
+  <linearGradient id="bm02" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4765F"/><stop offset="1" stop-color="#D94C37"/></linearGradient>
+  <filter id="s02" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="14" stdDeviation="13" flood-color="#8C4A1A" flood-opacity=".25"/></filter>
+</defs>
+<rect width="512" height="512" fill="url(#b02)"/>
+<circle cx="404" cy="112" r="148" fill="#FFD3B2" opacity=".58"/>
+<circle cx="102" cy="408" r="158" fill="#D7E7C3" opacity=".66"/>
+<circle cx="424" cy="416" r="58" fill="#FFE6A7" opacity=".6"/>
+<ellipse cx="256" cy="414" rx="160" ry="24" fill="#B77B4C" opacity=".22"/>
+<!-- 书签 -->
+<g filter="url(#s02)">
+  <path d="M300 96 Q300 84 312 84 L344 84 Q356 84 356 96 L356 206 L328 184 L300 206 Z" fill="url(#bm02)"/>
+</g>
+<path d="M316 98 L316 176" stroke="#FFD0C2" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+<!-- 折纸书页：外层两翼 -->
+<g filter="url(#s02)">
+  <path d="M256 212 L82 152 L82 350 L256 398 Z" fill="url(#ol02)"/>
+  <path d="M256 212 L430 152 L430 350 L256 398 Z" fill="url(#or02)"/>
+  <!-- 内折页 -->
+  <path d="M256 212 L158 180 L158 356 L256 398 Z" fill="url(#in02)"/>
+  <path d="M256 212 L354 180 L354 356 L256 398 Z" fill="#FFF0D8"/>
+</g>
+<!-- 折线高光与书脊 -->
+<path d="M256 212 L158 180 M256 212 L354 180" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity=".72"/>
+<path d="M256 212 L256 398" stroke="#B85C1D" stroke-width="6" stroke-linecap="round"/>
+<path d="M256 212 L158 180 L82 152" fill="none" stroke="#FFE2B8" stroke-width="4" stroke-linejoin="round" opacity=".6"/>
+<path d="M256 212 L354 180 L430 152" fill="none" stroke="#5F2A0A" stroke-width="4" stroke-linejoin="round" opacity=".35"/>
+<!-- 内页文字示意（极简短划） -->
+<g fill="none" stroke="#E7AE75" stroke-width="7" stroke-linecap="round" opacity=".75">
+  <path d="M180 254 L232 272"/><path d="M180 290 L232 308"/><path d="M280 272 L332 254"/><path d="M280 308 L332 290"/>
+</g>
+<!-- 装饰圆点与星芒 -->
+<circle cx="122" cy="120" r="18" fill="#9BC1A0"/>
+<circle cx="106" cy="106" r="6" fill="#FFF9F0" opacity=".85"/>
+<path d="M400 286 L408 306 L428 314 L408 322 L400 342 L392 322 L372 314 L392 306 Z" fill="#B45309" opacity=".85"/>
+<circle cx="395" cy="122" r="7" fill="#E0533D" opacity=".75"/>
+<circle cx="132" cy="398" r="8" fill="#F4A261"/>
+  </g>
+</svg>

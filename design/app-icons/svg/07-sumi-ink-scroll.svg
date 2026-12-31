@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>漫匣 ManXia · 07 水墨漫卷（新中式水墨 / 写意）</title>
+  <desc>宣纸底色上的墨色摊书与朱砂落日，飞白笔触、墨点与一抹朱红书签，像展开一卷画册。</desc>
+  <defs>
+    <clipPath id="tile"><rect x="16" y="16" width="480" height="480" rx="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+<defs>
+  <linearGradient id="b07" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F8EFE0"/><stop offset=".55" stop-color="#F0E2CD"/><stop offset="1" stop-color="#E6D3B9"/></linearGradient>
+  <radialGradient id="ink07" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#241D19" stop-opacity=".55"/><stop offset=".65" stop-color="#3A2E26" stop-opacity=".28"/><stop offset="1" stop-color="#3A2E26" stop-opacity="0"/></radialGradient>
+  <radialGradient id="ink07b" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#4A3A30" stop-opacity=".45"/><stop offset="1" stop-color="#4A3A30" stop-opacity="0"/></radialGradient>
+  <filter id="blur07" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="10"/></filter>
+  <filter id="dry07" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency=".04 .09" numOctaves="2" seed="7" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</defs>
+<rect width="512" height="512" fill="url(#b07)"/>
+<!-- 宣纸纤维与颗粒 -->
+<g stroke="#B8A081" stroke-opacity=".25" stroke-width="2" stroke-linecap="round">
+  <path d="M54 88 L108 74"/><path d="M392 80 L456 96"/><path d="M60 422 L134 440"/><path d="M368 444 L454 418"/>
+  <path d="M82 286 L112 280"/><path d="M426 260 L462 268"/><path d="M220 74 L262 66"/><path d="M242 450 L274 460"/>
+</g>
+<!-- 淡墨晕染 -->
+<circle cx="146" cy="154" r="130" fill="url(#ink07)"/>
+<circle cx="388" cy="382" r="140" fill="url(#ink07b)"/>
+<ellipse cx="256" cy="398" rx="188" ry="38" fill="#4A3A30" opacity=".2" filter="url(#blur07)"/>
+<!-- 朱砂落日 -->
+<circle cx="388" cy="138" r="62" fill="#C34A32" opacity=".92"/>
+<circle cx="388" cy="138" r="62" fill="none" stroke="#8E2D1E" stroke-width="3" opacity=".35"/>
+<!-- 飞鸟笔触 -->
+<g fill="none" stroke="#2A221D" stroke-width="7" stroke-linecap="round" opacity=".8">
+  <path d="M92 106 Q108 94 122 104 Q136 92 152 102"/><path d="M160 72 Q170 65 180 71 Q190 64 200 70" stroke-width="5"/>
+</g>
+<!-- 墨色摊书：左页深墨，右页淡墨 -->
+<g filter="url(#dry07)">
+  <path d="M256 214 C208 180 148 172 84 192 C100 244 102 304 82 360 C144 336 206 344 256 382 Z" fill="#2A211C"/>
+  <path d="M256 214 C304 180 364 172 428 192 C412 244 410 304 430 360 C368 336 306 344 256 382 Z" fill="#4B3B30"/>
+</g>
+<!-- 飞白高光/书页笔意 -->
+<g fill="none" stroke="#F3E6D2" stroke-linecap="round" opacity=".72">
+  <path d="M114 222 C158 212 198 218 230 234" stroke-width="7"/>
+  <path d="M114 252 C154 244 192 248 220 262" stroke-width="6"/>
+  <path d="M114 282 C146 276 178 278 198 288" stroke-width="5"/>
+  <path d="M296 236 C330 220 368 216 408 226" stroke-width="7"/>
+  <path d="M300 264 C334 252 368 250 404 258" stroke-width="6"/>
+  <path d="M314 288 C342 280 370 280 394 286" stroke-width="5"/>
+</g>
+<path d="M256 214 L256 382" stroke="#DCC5A6" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+<!-- 朱砂书签与闲章 -->
+<path d="M330 118 L372 116 L376 228 L352 208 L332 232 Z" fill="#C34A32"/>
+<path d="M346 136 L348 196" stroke="#F6D7C4" stroke-width="5" stroke-linecap="round" opacity=".5"/>
+<rect x="80" y="386" width="62" height="62" rx="10" fill="#B23E2A" opacity=".92" transform="rotate(-5 111 417)"/>
+<text x="111" y="430" text-anchor="middle" font-family="'KaiTi','STKaiti','Microsoft YaHei',serif" font-weight="700" font-size="42" fill="#F6E5D0">匣</text>
+<!-- 墨点 -->
+<g fill="#2A221D" opacity=".7">
+  <circle cx="72" cy="128" r="5"/><circle cx="88" cy="144" r="2.6"/><circle cx="442" cy="292" r="4"/><circle cx="420" cy="316" r="2.4"/><circle cx="152" cy="410" r="3"/>
+</g>
+  </g>
+</svg>

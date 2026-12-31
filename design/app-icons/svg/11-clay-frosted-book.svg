@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>漫匣 ManXia · 11 奶油粘土书（粘土拟物 3D）</title>
+  <desc>蜜桃粉紫渐变底上的软糯粘土摊书，圆润奶油页、橘粉书签、白色高光与蓬松投影，亲和又治愈。</desc>
+  <defs>
+    <clipPath id="tile"><rect x="16" y="16" width="480" height="480" rx="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+<defs>
+  <linearGradient id="b11" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFEDE5"/><stop offset=".52" stop-color="#FCE1EA"/><stop offset="1" stop-color="#ECD9F5"/></linearGradient>
+  <linearGradient id="cl11" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF8"/><stop offset="1" stop-color="#FFE8CE"/></linearGradient>
+  <linearGradient id="cr11" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE7C8"/><stop offset="1" stop-color="#FFC48F"/></linearGradient>
+  <linearGradient id="bm11" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB987"/><stop offset="1" stop-color="#F28A62"/></linearGradient>
+  <filter id="clay11" x="-35%" y="-35%" width="170%" height="190%">
+    <feDropShadow dx="0" dy="20" stdDeviation="14" flood-color="#8A4B72" flood-opacity=".28"/>
+    <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#FFFFFF" flood-opacity=".5"/>
+  </filter>
+  <filter id="blur11" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="14"/></filter>
+</defs>
+<rect width="512" height="512" fill="url(#b11)"/>
+<circle cx="112" cy="116" r="96" fill="#FFE9B7" opacity=".65"/>
+<circle cx="414" cy="148" r="78" fill="#D9C1F4" opacity=".5"/>
+<circle cx="116" cy="404" r="88" fill="#BDE6DF" opacity=".55"/>
+<ellipse cx="256" cy="398" rx="168" ry="27" fill="#9B5D85" opacity=".26" filter="url(#blur11)"/>
+<g filter="url(#clay11)">
+  <path d="M306 122 Q306 104 324 104 L358 104 Q376 104 376 122 L376 258 Q376 274 360 264 L340 250 L320 266 Q306 274 306 258 Z" fill="url(#bm11)"/>
+</g>
+<path d="M323 122 Q323 114 331 114 L349 114" fill="none" stroke="#FFE7D6" stroke-width="7" stroke-linecap="round" opacity=".7"/>
+<g filter="url(#clay11)">
+  <path d="M256 190 C212 154 150 146 102 174 C86 184 80 200 80 220 L80 342 C80 370 102 388 128 382 C170 370 216 376 256 398 Z" fill="url(#cl11)" stroke="#FFF8EE" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M256 190 C300 154 362 146 410 174 C426 184 432 200 432 220 L432 342 C432 370 410 388 384 382 C342 370 296 376 256 398 Z" fill="url(#cr11)" stroke="#FFF3E1" stroke-width="6" stroke-linejoin="round"/>
+</g>
+<path d="M108 194 C148 172 196 174 228 194" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" opacity=".85"/>
+<path d="M284 194 C316 174 364 172 404 194" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" opacity=".55"/>
+<path d="M112 230 C148 214 188 218 216 232" fill="none" stroke="#EDBA8C" stroke-width="11" stroke-linecap="round" opacity=".7"/>
+<path d="M112 270 C146 256 180 258 206 270" fill="none" stroke="#EDBA8C" stroke-width="11" stroke-linecap="round" opacity=".55"/>
+<path d="M400 230 C364 214 324 218 296 232" fill="none" stroke="#E7A26B" stroke-width="11" stroke-linecap="round" opacity=".72"/>
+<path d="M400 270 C366 256 332 258 306 270" fill="none" stroke="#E7A26B" stroke-width="11" stroke-linecap="round" opacity=".55"/>
+<path d="M256 192 C252 258 252 326 256 394" fill="none" stroke="#D88B5B" stroke-width="13" stroke-linecap="round" opacity=".9"/>
+<path d="M247 210 C244 258 244 310 248 356" fill="none" stroke="#FFF3E4" stroke-width="5" stroke-linecap="round" opacity=".72"/>
+<circle cx="128" cy="352" r="17" fill="#7CC7BA"/><circle cx="122" cy="346" r="6" fill="#C8F2EB" opacity=".8"/>
+<circle cx="410" cy="352" r="12" fill="#FFD166"/><circle cx="406" cy="348" r="4" fill="#FFF2C4"/>
+<path d="M394 102 L401 118 L418 124 L401 131 L394 148 L387 131 L370 124 L387 118 Z" fill="#FFFFFF" opacity=".8"/>
+  </g>
+</svg>

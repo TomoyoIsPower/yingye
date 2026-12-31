@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>漫匣 ManXia · 19 蓝图漫读（工程蓝图 / HUD 线框）</title>
+  <desc>墨蓝坐标纸上的奶油线框摊书、青色标注、琥珀自动翻页双箭头与 SMB 信号节点，功能极客感与精密工程美学。</desc>
+  <defs>
+    <clipPath id="tile"><rect x="16" y="16" width="480" height="480" rx="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+<defs>
+  <linearGradient id="b19" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A1B2E"/><stop offset=".55" stop-color="#0F2B44"/><stop offset="1" stop-color="#123E56"/></linearGradient>
+  <pattern id="g19" width="32" height="32" patternUnits="userSpaceOnUse">
+    <path d="M32 0 H0 V32" fill="none" stroke="#7DD3FC" stroke-opacity=".10" stroke-width="1.5"/>
+  </pattern>
+  <pattern id="g19b" width="128" height="128" patternUnits="userSpaceOnUse">
+    <path d="M128 0 H0 V128" fill="none" stroke="#7DD3FC" stroke-opacity=".2" stroke-width="2"/>
+  </pattern>
+  <filter id="neon19" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="512" height="512" fill="url(#b19)"/>
+<rect width="512" height="512" fill="url(#g19)"/>
+<rect width="512" height="512" fill="url(#g19b)"/>
+<g fill="none" stroke="#67E8F9" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".8">
+  <path d="M66 100 L66 66 L100 66"/><path d="M412 66 L446 66 L446 100"/><path d="M66 412 L66 446 L100 446"/><path d="M412 446 L446 446 L446 412"/>
+</g>
+<g fill="none" stroke="#67E8F9" opacity=".28" stroke-width="3">
+  <circle cx="256" cy="256" r="194" stroke-dasharray="5 14"/><circle cx="256" cy="256" r="170"/>
+  <path d="M256 54 L256 74 M256 438 L256 458 M54 256 L74 256 M438 256 L458 256"/>
+</g>
+<g font-family="'Consolas','Courier New',monospace" font-weight="700" fill="#A5F3FC">
+  <text x="88" y="102" font-size="17" letter-spacing="3" opacity=".9">MANXIA // READER</text>
+  <text x="88" y="122" font-size="13" letter-spacing="2" opacity=".55">LOCAL + SMB · GRID 8PX · AUTO TURN</text>
+</g>
+<circle cx="408" cy="94" r="5" fill="#FFB84D"/><circle cx="390" cy="94" r="4" fill="#67E8F9" opacity=".7"/>
+<g fill="none" stroke="#67E8F9" stroke-width="4" stroke-linecap="round">
+  <circle cx="426" cy="154" r="8"/><circle cx="452" cy="130" r="5"/><circle cx="456" cy="184" r="5"/>
+  <path d="M420 148 L446 132"/><path d="M432 158 L450 182"/>
+</g>
+<text x="396" y="214" font-family="'Consolas','Courier New',monospace" font-size="15" fill="#67E8F9" opacity=".8">SMB-01</text>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M256 204 C208 170 146 162 84 182 L84 356 C146 336 208 344 256 378 Z" fill="#E8F4FF" fill-opacity=".06" stroke="#E8F4FF" stroke-width="6"/>
+  <path d="M256 204 C304 170 366 162 428 182 L428 356 C366 336 304 344 256 378 Z" fill="#E8F4FF" fill-opacity=".06" stroke="#E8F4FF" stroke-width="6"/>
+  <path d="M256 204 L256 378" stroke="#67E8F9" stroke-width="6"/>
+</g>
+<g fill="none" stroke="#67E8F9" stroke-width="5" stroke-linecap="round" opacity=".8">
+  <path d="M116 226 C152 214 190 218 222 234"/><path d="M116 256 C150 245 186 248 214 262"/><path d="M116 286 C144 278 172 280 196 290"/>
+  <path d="M396 226 C360 214 322 218 290 234"/><path d="M396 256 C362 245 326 248 298 262"/><path d="M396 286 C368 278 340 280 316 290"/>
+</g>
+<g filter="url(#neon19)">
+  <path d="M322 112 L374 112 L374 242 L348 220 L322 244 Z" fill="#FFB84D" fill-opacity=".9" stroke="#FFD48A" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M404 224 L426 244 L404 264" fill="none" stroke="#FFB84D" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M430 224 L452 244 L430 264" fill="none" stroke="#FFB84D" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".65"/>
+</g>
+<g fill="none" stroke="#67E8F9" stroke-width="3" opacity=".65">
+  <path d="M84 398 L428 398"/><path d="M84 390 L84 406"/><path d="M428 390 L428 406"/>
+</g>
+<rect x="222" y="384" width="68" height="28" rx="7" fill="#0F2B44" stroke="#67E8F9" stroke-opacity=".6" stroke-width="2"/>
+<text x="256" y="404" text-anchor="middle" font-family="'Consolas','Courier New',monospace" font-size="16" fill="#A5F3FC">512 PX</text>
+<text x="88" y="428" font-family="'Consolas','Courier New',monospace" font-size="14" fill="#67E8F9" opacity=".65">AUTO: ON</text>
+<text x="372" y="428" font-family="'Consolas','Courier New',monospace" font-size="14" fill="#FFB84D" opacity=".8">PAGE 01</text>
+<g stroke="#E8F4FF" stroke-width="2.5" stroke-linecap="round" opacity=".35">
+  <path d="M80 140 L80 152 M80 166 L80 178"/><path d="M432 300 L432 312 M432 326 L432 338"/><path d="M212 74 L228 74 M242 74 L258 74"/>
+</g>
+  </g>
+</svg>
