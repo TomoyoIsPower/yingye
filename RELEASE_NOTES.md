@@ -4,6 +4,10 @@
 
 萤页 1.0.0 是首个正式发布版本：一个用 Kotlin + Jetpack Compose 打造的 Android 漫画阅读器，原生支持会动的漫画页。
 
+![萤页书架首页：本地与 SMB 2/3 漫画书库实机截图](https://raw.githubusercontent.com/TomoyoIsPower/yingye/main/docs/screenshots/home.webp)
+
+> 实机界面：萤页书架首页，支持本地与 SMB 2/3 书源、历史记录、我的收藏与已下载。
+
 ## ✨ 核心亮点
 
 ### 会动的漫画页：原生支持动态 WebP / GIF / APNG

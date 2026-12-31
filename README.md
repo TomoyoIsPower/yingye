@@ -4,6 +4,11 @@
 
 受 CDisplayEx 使用体验启发、**用 Kotlin + Jetpack Compose 全新实现**的精简 Android 漫画阅读器，**原生支持动态 WebP / GIF / APNG 多帧漫画页**。当前版本 **1.0.0**。
 
+<p align="center">
+  <a href="docs/screenshots/home.webp"><img src="docs/screenshots/home.webp" alt="萤页书架首页：本地与 SMB 2/3 漫画书库实机截图" width="880"></a>
+</p>
+<p align="center"><sub>实机截图 · 萤页书架首页：网格书架、SMB 2/3 书源目录与历史记录 / 我的收藏 / 已下载入口</sub></p>
+
 | 项目 | 值 |
 |---|---|
 | 应用名 / 包名 | 萤页（YingYe） / `com.yingye.comics` |
