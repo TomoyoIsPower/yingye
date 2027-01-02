@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import com.yingye.comics.data.AppUpdateManager
 import com.yingye.comics.data.ComicRef
 import com.yingye.comics.data.LibraryDirectory
 import com.yingye.comics.data.LibraryRepository
@@ -66,6 +67,7 @@ fun ManXiaApp() {
         runCatching { repo.pruneCaches() }
         directories = withContext(Dispatchers.IO) { repo.loadDirectories() }
         loaded = true
+        runCatching { AppUpdateManager.onAppLaunch(context) }
     }
 
     fun directoryOf(id: String): LibraryDirectory? = directories.firstOrNull { it.id == id }
@@ -210,4 +212,5 @@ fun ManXiaApp() {
             onBack = { screen = safeReturnScreen(readerReturn) },
         )
     }
+    AppUpdateDialogs()
 }

@@ -246,6 +246,49 @@ fun SettingsScreen(
                     Spacer(Modifier.height(14.dp))
                     Text("存储与缓存", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.height(8.dp))
+                    var coverEdgeMenuOpen by remember { mutableStateOf(false) }
+                    var coverEdge by remember { mutableStateOf(repo.currentCoverEdge()) }
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("封面分辨率", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                        Box {
+                            OutlinedButton(onClick = { coverEdgeMenuOpen = true }, enabled = !cacheWorking) {
+                                Text("${coverEdge}px")
+                                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "选择封面分辨率", modifier = Modifier.size(18.dp))
+                            }
+                            DropdownMenu(expanded = coverEdgeMenuOpen, onDismissRequest = { coverEdgeMenuOpen = false }) {
+                                LibraryRepository.COVER_EDGE_OPTIONS.forEach { edge ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                RadioButton(selected = coverEdge == edge, onClick = null)
+                                                Spacer(Modifier.width(4.dp))
+                                                Text(if (edge == LibraryRepository.DEFAULT_COVER_EDGE) "${edge}px（默认）" else "${edge}px")
+                                            }
+                                        },
+                                        onClick = {
+                                            coverEdgeMenuOpen = false
+                                            if (edge != coverEdge) {
+                                                repo.setCoverEdge(edge)
+                                                coverEdge = edge
+                                                message("封面分辨率已设为 ${edge}px，旧尺寸封面缓存已清理")
+                                                // 旧尺寸封面磁盘缓存已清空；异步刷新缓存占用统计，避免仍显示切换前的旧数值
+                                                scope.launch {
+                                                    runCatching { repo.pruneCaches() }.getOrNull()?.let { cacheUsage = it }
+                                                }
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "封面最长边按所选像素等比缩放（不放大原图）；数值越高越清晰，但单张封面占用的内存和缓存空间也越大。修改后立即清理旧尺寸封面缓存，返回页面后按新设置重新生成显示。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(12.dp))
                     var capacityMenuOpen by remember { mutableStateOf(false) }
                     val maxCacheBytes = remember(cacheUsage) { repo.getMaxCacheBytes() }
                     val maxCacheGb = remember(cacheUsage) { (maxCacheBytes / (1024L * 1024L * 1024L)).toInt() }
@@ -285,7 +328,7 @@ fun SettingsScreen(
                     val usage = cacheUsage
                     Text(
                         if (usage == null) "当前缓存：正在统计…"
-                        else "当前缓存 ${formatBytes(usage.cleanableBytes)}（SMB 页面 ${formatBytes(usage.smbPagesBytes)} · 本地副本 ${formatBytes(usage.localBooksBytes + usage.legacyBooksBytes)}）\n封面缩略图 ${formatBytes(usage.coversBytes)}（720px 压缩小图，不清理）",
+                        else "当前缓存 ${formatBytes(usage.cleanableBytes)}（SMB 页面 ${formatBytes(usage.smbPagesBytes)} · 本地副本 ${formatBytes(usage.localBooksBytes + usage.legacyBooksBytes)}）\n封面缩略图 ${formatBytes(usage.coversBytes)}（${coverEdge}px 压缩小图，不清理）",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -309,6 +352,11 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+
+                    Spacer(Modifier.height(16.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Spacer(Modifier.height(16.dp))
+                    AboutSection()
                 }
             }
             busyLabel?.let { BusyOverlay(it) }

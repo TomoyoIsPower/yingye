@@ -1,6 +1,8 @@
 package com.yingye.comics.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -21,16 +23,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -38,6 +41,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.yingye.comics.data.DisplayPrefs
 import com.yingye.comics.data.SortField
 import com.yingye.comics.data.ViewMode
@@ -48,19 +52,22 @@ fun ThinSizeSlider(value: Float, onChange: (Float) -> Unit, modifier: Modifier =
     var widthPx by remember { mutableIntStateOf(0) }
     val activeColor = MaterialTheme.colorScheme.primary
     val trackColor = MaterialTheme.colorScheme.outlineVariant
+    // pointerInput(widthPx) 的手势协程不会随每次重组重启；必须通过 rememberUpdatedState 调用最新回调，
+    // 否则会一直沿用首次组合时捕获的 lambda（含旧的 prefs），例如网格→列表后拖动滑块会把 viewMode 写回 GRID。
+    val currentOnChange by rememberUpdatedState(onChange)
     fun fractionOf(x: Float): Float = if (widthPx <= 0) 0f else (x / widthPx.toFloat()).coerceIn(0f, 1f)
     Canvas(
         modifier = modifier
             .onSizeChanged { widthPx = it.width }
             .pointerInput(widthPx) {
                 if (widthPx <= 0) return@pointerInput
-                detectTapGestures { pos -> onChange(fractionOf(pos.x)) }
+                detectTapGestures { pos -> currentOnChange(fractionOf(pos.x)) }
             }
             .pointerInput(widthPx) {
                 if (widthPx <= 0) return@pointerInput
                 detectHorizontalDragGestures(
-                    onDragStart = { pos -> onChange(fractionOf(pos.x)) },
-                    onHorizontalDrag = { change, _ -> onChange(fractionOf(change.position.x)) },
+                    onDragStart = { pos -> currentOnChange(fractionOf(pos.x)) },
+                    onHorizontalDrag = { change, _ -> currentOnChange(fractionOf(change.position.x)) },
                 )
             },
     ) {
@@ -77,10 +84,10 @@ fun ThinSizeSlider(value: Float, onChange: (Float) -> Unit, modifier: Modifier =
 }
 
 /**
- * 页头显示控制条（首页、子目录、子目录里的漫画共用）——细窄版：
- *  - 可拖动细滑块：调整封面/条目大小（最小更小）；
- *  - 「名」按钮：网格/瀑布流是否在卡片下方显示名称（列表始终显示）；
- *  - 最右「网格/瀑布流/列表」按钮：点开选择展示方式。
+ * 页头显示控制条（首页、子目录、子目录里的漫画共用）——紧凑版：
+ *  - 左侧「卡片大小」标签 + 可拖动细滑块：调整封面/条目大小（最小更小）；
+ *  - 「页码」「大小」「名称」切换按钮：开启时显示紧凑主色背景块，关闭时文字淡显；按钮之间用「·」分隔；
+ *  - 最右「网格/瀑布/列表」按钮：点开选择展示方式，同样使用紧凑背景块。
  */
 @Composable
 fun DisplayControlsBar(prefs: DisplayPrefs, onChange: (DisplayPrefs) -> Unit, modifier: Modifier = Modifier) {
@@ -89,7 +96,7 @@ fun DisplayControlsBar(prefs: DisplayPrefs, onChange: (DisplayPrefs) -> Unit, mo
         modifier = modifier.fillMaxWidth().padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("大小", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("卡片大小", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(2.dp))
         ThinSizeSlider(
             value = prefs.itemScale,
@@ -97,32 +104,37 @@ fun DisplayControlsBar(prefs: DisplayPrefs, onChange: (DisplayPrefs) -> Unit, mo
             modifier = Modifier.weight(1f).height(22.dp),
         )
         Spacer(Modifier.width(4.dp))
-        Surface(
+        DisplayToggleChip(
+            label = "页码",
+            selected = prefs.showPages,
+            onClick = { onChange(prefs.copy(showPages = !prefs.showPages)) },
+        )
+        ControlSeparator()
+        DisplayToggleChip(
+            label = "大小",
+            selected = prefs.showSizes,
+            onClick = { onChange(prefs.copy(showSizes = !prefs.showSizes)) },
+        )
+        ControlSeparator()
+        DisplayToggleChip(
+            label = "名称",
+            selected = prefs.showNames,
             onClick = { onChange(prefs.copy(showNames = !prefs.showNames)) },
-            shape = RoundedCornerShape(8.dp),
-            color = if (prefs.showNames && prefs.viewMode != ViewMode.LIST) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-            modifier = Modifier.size(30.dp),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(
-                    "名",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (prefs.showNames) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
-                )
-            }
-        }
-        Spacer(Modifier.width(4.dp))
+        )
+        ControlSeparator()
         Box {
-            Surface(
-                onClick = { menuOpen = true },
-                shape = RoundedCornerShape(9.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            Box(
                 modifier = Modifier.height(30.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Row(modifier = Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(prefs.viewMode.label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-                    Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "选择显示方式", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                Row(
+                    modifier = Modifier.clip(RoundedCornerShape(5.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .clickable { menuOpen = true }
+                        .padding(start = 4.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(prefs.viewMode.label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                    Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "选择显示方式", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(12.dp))
                 }
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -139,6 +151,50 @@ fun DisplayControlsBar(prefs: DisplayPrefs, onChange: (DisplayPrefs) -> Unit, mo
                     )
                 }
             }
+        }
+    }
+}
+
+/** 页码/大小/名称/视图四个按钮之间的紧凑分隔符。 */
+@Composable
+private fun ControlSeparator() {
+    Text(
+        "·",
+        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+    )
+}
+
+/**
+ * 显示控制条的紧凑切换按钮（「页码」「大小」「名称」共用）：外层 30dp 仅用于行内居中对齐，
+ * 可点击区域与按压反馈即为内部紧凑色块（水平 3dp、垂直 2dp 内边距），尺寸与激活状态背景块一致；
+ * 选中时始终显示主色背景块（含列表模式的「名称」），关闭时文字淡显。
+ */
+@Composable
+private fun DisplayToggleChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier.height(30.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(5.dp))
+                .background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 3.dp, vertical = 2.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                maxLines = 1,
+            )
         }
     }
 }
@@ -160,7 +216,7 @@ fun SortMenuButton(prefs: DisplayPrefs, onChange: (DisplayPrefs) -> Unit) {
             Icon(
                 Icons.Rounded.SwapVert,
                 contentDescription = "排序：${prefs.sortField.label}${if (prefs.sortAscending) "升序" else "降序"}",
-                tint = if (prefs.sortField != SortField.NAME || !prefs.sortAscending) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (prefs.sortField != SortField.NAME || !prefs.sortAscending) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {

@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -61,8 +63,10 @@ import com.yingye.comics.data.FavoriteRecord
 import com.yingye.comics.data.HistoryRecord
 import com.yingye.comics.data.LibraryDirectory
 import com.yingye.comics.data.LibraryRepository
+import com.yingye.comics.data.ViewMode
 import com.yingye.comics.data.folderFavoriteKey
 import com.yingye.comics.data.fuzzyMatches
+import com.yingye.comics.data.waterfallAspect
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -194,10 +198,12 @@ fun HistoryScreen(
                     }) { Text("清空") }
                 }
             } else null,
+            searchQuery = query,
+            onSearchQueryChange = { query = it },
+            onClearSearch = { query = "" },
+            searchPlaceholder = "搜索历史记录中的漫画标题…",
         )
-        if (showSearch) {
-            ExtraSearchBar(query = query, onQueryChange = { query = it }, onClear = { query = "" }, placeholder = "搜索历史记录中的漫画标题…")
-        } else if (shown.isNotEmpty()) {
+        if (shown.isNotEmpty()) {
             DisplayControlsBar(prefs = prefs, onChange = updatePrefs)
         }
         when {
@@ -219,6 +225,7 @@ fun HistoryScreen(
                 },
                 prefs = prefs,
                 repo = repo,
+                showStats = showSearch,
                 contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 24.dp),
                 onClick = { item -> filtered.firstOrNull { it.comic.id == item.comic.id }?.let(onOpenRecord) },
             )
@@ -293,7 +300,6 @@ fun FavoritesScreen(
             onToggleSearch = { showSearch = !showSearch; if (!showSearch) query = "" },
             onOpenSettings = onOpenSettings,
             onOpenDownloadManager = onOpenDownloadManager,
-            iconTint = Color(0xFFE0533D),
             trailing = if (!selectionMode && !showSearch && shownComics.isNotEmpty()) {
                 {
                     TextButton(onClick = {
@@ -302,6 +308,10 @@ fun FavoritesScreen(
                     }) { Text("选择漫画") }
                 }
             } else null,
+            searchQuery = query,
+            onSearchQueryChange = { query = it },
+            onClearSearch = { query = "" },
+            searchPlaceholder = "搜索收藏的目录或漫画标题…",
         )
         if (selectionMode) {
             val selectedFavorites = shownComics.filter { it.comic.id in selectedIds }
@@ -323,9 +333,7 @@ fun FavoritesScreen(
                 onCancel = { exitSelection() },
             )
         }
-        if (showSearch) {
-            ExtraSearchBar(query = query, onQueryChange = { query = it }, onClear = { query = "" }, placeholder = "搜索收藏的目录或漫画标题…")
-        } else if (shownFolders.isNotEmpty() || shownComics.isNotEmpty()) {
+        if (shownFolders.isNotEmpty() || shownComics.isNotEmpty()) {
             DisplayControlsBar(prefs = prefs, onChange = updatePrefs)
         }
         when {
@@ -342,6 +350,35 @@ fun FavoritesScreen(
             }
             filteredFolders.isEmpty() && filteredComics.isEmpty() -> PageNoMatch { query = "" }
             else -> Column(modifier = Modifier.fillMaxSize()) {
+                if (prefs.viewMode == ViewMode.LIST) {
+                    FavoritesListContent(
+                        filteredFolders = filteredFolders,
+                        filteredComics = filteredComics,
+                        directories = directories,
+                        repo = repo,
+                        prefs = prefs,
+                        showSearch = showSearch,
+                        filtering = filtering,
+                        selectionMode = selectionMode,
+                        selectedIds = selectedIds,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        onOpenFolder = onOpenFolder,
+                        onUnfavoriteFolder = { folder ->
+                            repo.removeFavoriteFolders(setOf(folderFavoriteKey(folder.directoryId, folder.path)))
+                            favoriteFolders = repo.loadFavoriteFolders()
+                            Toast.makeText(context, "已取消收藏目录「${folder.name}」", Toast.LENGTH_SHORT).show()
+                        },
+                        onOpenRecord = onOpenRecord,
+                        onToggleSelectComic = { id ->
+                            selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id
+                        },
+                        onLongPressComic = { id ->
+                            selectionMode = true
+                            selectedIds = selectedIds + id
+                        },
+                        onUnfavoriteComic = { rec -> pendingDelete = rec },
+                    )
+                } else {
                 if (filteredFolders.isNotEmpty()) {
                     Text(
                         "收藏的目录（${filteredFolders.size}）",
@@ -350,25 +387,36 @@ fun FavoritesScreen(
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp),
                     )
-                    LazyRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        items(filteredFolders, key = { "fav-folder:${it.directoryId}|${it.path}" }) { folder ->
-                            val folderDir = directories.firstOrNull { it.id == folder.directoryId }
-                            FavoriteFolderCard(
-                                folder = folder,
-                                directory = folderDir,
-                                repo = repo,
-                                prefs = prefs,
-                                onClick = { onOpenFolder(folder) },
-                                onUnfavorite = {
-                                    repo.removeFavoriteFolders(setOf(folderFavoriteKey(folder.directoryId, folder.path)))
-                                    favoriteFolders = repo.loadFavoriteFolders()
-                                    Toast.makeText(context, "已取消收藏目录「${folder.name}」", Toast.LENGTH_SHORT).show()
-                                },
-                            )
+                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                        // 收藏目录卡片尺寸与主页/子目录共用同一套设置：网格自适应列宽、瀑布按列数等宽、列表按封面高度。
+                        val favoriteFolderWidth = prefs.favoriteFolderCardWidthDp(maxWidth.value).dp
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            items(filteredFolders, key = { "fav-folder:${it.directoryId}|${it.path}" }) { folder ->
+                                val folderDir = directories.firstOrNull { it.id == folder.directoryId }
+                                val folderAspect = when (prefs.viewMode) {
+                                    ViewMode.STAGGERED -> waterfallAspect(folder.path.ifEmpty { folder.directoryId }, "folder")
+                                    ViewMode.LIST -> 0.76f
+                                    else -> 0.74f
+                                }
+                                FavoriteFolderCard(
+                                    folder = folder,
+                                    directory = folderDir,
+                                    repo = repo,
+                                    prefs = prefs,
+                                    cardWidth = favoriteFolderWidth,
+                                    aspect = folderAspect,
+                                    onClick = { onOpenFolder(folder) },
+                                    onUnfavorite = {
+                                        repo.removeFavoriteFolders(setOf(folderFavoriteKey(folder.directoryId, folder.path)))
+                                        favoriteFolders = repo.loadFavoriteFolders()
+                                        Toast.makeText(context, "已取消收藏目录「${folder.name}」", Toast.LENGTH_SHORT).show()
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -384,6 +432,7 @@ fun FavoritesScreen(
                         items = filteredComics.map { rec -> BrowserItem(rec.comic, subtitle = locationLine(rec.directoryName, rec.parentPath)) },
                         prefs = prefs,
                         repo = repo,
+                        showStats = showSearch,
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 24.dp),
                         selectionMode = selectionMode,
@@ -412,6 +461,7 @@ fun FavoritesScreen(
                         modifier = Modifier.padding(16.dp),
                     )
                 }
+                }
             }
         }
     }
@@ -431,6 +481,97 @@ fun FavoritesScreen(
             dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("再想想") } },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         )
+    }
+}
+
+/**
+ * 列表模式下的收藏内容：目录与漫画共用同一个 LazyColumn，均以列表行展示。
+ * 这样切到列表模式时不会再出现横向排列的目录卡片；搜索、漫画多选、取消收藏目录/漫画及空提示保持一致。
+ */
+@Composable
+private fun FavoritesListContent(
+    filteredFolders: List<FavoriteFolder>,
+    filteredComics: List<FavoriteRecord>,
+    directories: List<LibraryDirectory>,
+    repo: LibraryRepository,
+    prefs: DisplayPrefs,
+    showSearch: Boolean,
+    filtering: Boolean,
+    selectionMode: Boolean,
+    selectedIds: Set<String>,
+    modifier: Modifier = Modifier,
+    onOpenFolder: (FavoriteFolder) -> Unit,
+    onUnfavoriteFolder: (FavoriteFolder) -> Unit,
+    onOpenRecord: (FavoriteRecord) -> Unit,
+    onToggleSelectComic: (String) -> Unit,
+    onLongPressComic: (String) -> Unit,
+    onUnfavoriteComic: (FavoriteRecord) -> Unit,
+) {
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (filteredFolders.isNotEmpty()) {
+            item(key = "fav-dir-label") {
+                Text(
+                    "收藏的目录（${filteredFolders.size}）",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 2.dp),
+                )
+            }
+            items(filteredFolders, key = { "fav-folder:${it.directoryId}|${it.path}" }) { folder ->
+                val folderDir = directories.firstOrNull { it.id == folder.directoryId }
+                FavoriteFolderListRow(
+                    folder = folder,
+                    directory = folderDir,
+                    repo = repo,
+                    prefs = prefs,
+                    onClick = { onOpenFolder(folder) },
+                    onUnfavorite = { onUnfavoriteFolder(folder) },
+                )
+            }
+        }
+        if (filteredComics.isNotEmpty()) {
+            item(key = "fav-comic-label") {
+                Text(
+                    "收藏的漫画（${filteredComics.size}）",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 2.dp),
+                )
+            }
+            items(filteredComics, key = { "fav-comic:${it.comic.id}" }) { rec ->
+                ComicBrowserListRow(
+                    item = BrowserItem(rec.comic, subtitle = locationLine(rec.directoryName, rec.parentPath)),
+                    repo = repo,
+                    prefs = prefs,
+                    showStats = showSearch,
+                    selectionMode = selectionMode,
+                    selected = rec.comic.id in selectedIds,
+                    actionIcon = Icons.Rounded.Favorite,
+                    actionTint = Color(0xFFE0533D),
+                    actionDescription = "取消收藏",
+                    onClick = {
+                        if (selectionMode) onToggleSelectComic(rec.comic.id) else onOpenRecord(rec)
+                    },
+                    onLongClick = { onLongPressComic(rec.comic.id) },
+                    onAction = { onUnfavoriteComic(rec) },
+                )
+            }
+        } else if (filteredFolders.isNotEmpty()) {
+            item(key = "fav-no-comics-hint") {
+                Text(
+                    if (filtering) "没有找到匹配的漫画" else "还没有收藏的漫画（长按目录里的漫画 + 爱心即可收藏）",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 4.dp),
+                )
+            }
+        }
     }
 }
 
@@ -471,10 +612,12 @@ fun LegacyDownloadedScreen(
             onCloseSearch = { showSearch = false; query = "" },
             onToggleSearch = { showSearch = !showSearch; if (!showSearch) query = "" },
             onOpenSettings = onOpenSettings,
+            searchQuery = query,
+            onSearchQueryChange = { query = it },
+            onClearSearch = { query = "" },
+            searchPlaceholder = "搜索已下载漫画的标题…",
         )
-        if (showSearch) {
-            ExtraSearchBar(query = query, onQueryChange = { query = it }, onClear = { query = "" }, placeholder = "搜索已下载漫画的标题…")
-        } else if (downloaded.isNotEmpty()) {
+        if (downloaded.isNotEmpty()) {
             DisplayControlsBar(prefs = prefs, onChange = updatePrefs)
         }
         if (running) {
@@ -506,6 +649,7 @@ fun LegacyDownloadedScreen(
                 },
                 prefs = prefs,
                 repo = repo,
+                showStats = showSearch,
                 contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 24.dp),
                 actionIcon = Icons.Rounded.DeleteOutline,
                 actionTint = Color(0xFFE0533D),

@@ -90,13 +90,37 @@ class SmbPathAndSettingsTest {
         val defaults = DisplayPrefs()
         assertEquals(ViewMode.GRID, defaults.viewMode)
         assertTrue(defaults.showNames)
+        assertTrue(defaults.showPages)
+        assertTrue(defaults.showSizes)
+        // 列表文件夹行副标题只包含大小（不再附带“长按可多选收藏 / 下载”提示）；关闭大小或未统计时为空
+        assertEquals("1.0 KB", folderListSubtitle(true, 1024L))
+        assertEquals("", folderListSubtitle(false, 1024L))
+        assertEquals("", folderListSubtitle(true, 0L))
+        // 搜索结果列表副标题：页码/大小按开关拼接，再接位置说明；关闭的项不留下多余分隔符
+        assertEquals("104页 · 1.0 KB · 插画-pixiv / 1-test", searchResultSubtitle(true, true, 104, 1024L, "插画-pixiv / 1-test"))
+        assertEquals("1.0 KB · 插画-pixiv / 1-test", searchResultSubtitle(false, true, 104, 1024L, "插画-pixiv / 1-test"))
+        assertEquals("104页 · 插画-pixiv / 1-test", searchResultSubtitle(true, false, 104, 1024L, "插画-pixiv / 1-test"))
+        assertEquals("插画-pixiv / 1-test", searchResultSubtitle(false, false, 104, 1024L, "插画-pixiv / 1-test"))
+        assertEquals("页数统计中… · 1.0 KB · 插画-pixiv / 1-test", searchResultSubtitle(true, true, 0, 1024L, "插画-pixiv / 1-test"))
+        assertEquals("页数统计中… · 插画-pixiv / 1-test", searchResultSubtitle(true, false, 0, 1024L, "插画-pixiv / 1-test"))
+        assertEquals("", searchResultSubtitle(false, false, 0, 0L, null))
         assertEquals(3, ViewMode.entries.size)
+        assertEquals("瀑布", ViewMode.STAGGERED.label)
         ViewMode.entries.forEach { assertEquals(it, ViewMode.fromKey(it.key)) }
-        // 尺寸滑块 0..1：网格最小格宽与列表封面高度单调递增（最小更小：64dp / 40dp）；瀑布流列数随滑块增大而减少（条目变大）
+        // 尺寸滑块 0..1：网格最小格宽与列表封面高度单调递增（最小：64dp / 60dp）；瀑布流列数随滑块增大而减少（条目变大）
         assertTrue(defaults.gridMinSizeDp < defaults.copy(itemScale = 1f).gridMinSizeDp)
         assertTrue(defaults.listCoverHeightDp < defaults.copy(itemScale = 1f).listCoverHeightDp)
         assertEquals(64f, defaults.copy(itemScale = 0f).gridMinSizeDp, 0.01f)
-        assertEquals(40f, defaults.copy(itemScale = 0f).listCoverHeightDp, 0.01f)
+        // 列表模式卡片封面高度范围为 60–168dp（原 40–112dp 的 1.5 倍）；默认滑块 0.4 → 103.2dp
+        assertEquals(60f, defaults.copy(itemScale = 0f).listCoverHeightDp, 0.01f)
+        assertEquals(168f, defaults.copy(itemScale = 1f).listCoverHeightDp, 0.01f)
+        assertEquals(103.2f, defaults.listCoverHeightDp, 0.01f)
+        // 收藏目录卡片宽度与主页/子目录共用同一套尺寸设置：网格自适应列宽、瀑布列宽、列表封面高度×0.76
+        assertEquals(159.6f, defaults.favoriteFolderCardWidthDp(854f, ViewMode.GRID), 0.02f)
+        assertEquals(201.5f, defaults.favoriteFolderCardWidthDp(854f, ViewMode.STAGGERED), 0.02f)
+        assertEquals(103.2f * 0.76f, defaults.favoriteFolderCardWidthDp(854f, ViewMode.LIST), 0.02f)
+        assertEquals(411f, defaults.copy(itemScale = 1f).favoriteFolderCardWidthDp(854f, ViewMode.STAGGERED), 0.02f)
+        assertEquals(68.18f, defaults.copy(itemScale = 0f).favoriteFolderCardWidthDp(854f, ViewMode.GRID), 0.02f)
         assertEquals(5, defaults.copy(itemScale = 0f).staggerColumns)
         assertEquals(2, defaults.copy(itemScale = 1f).staggerColumns)
         // 排序默认值：名称升序；三字段键值往返

@@ -396,6 +396,9 @@ fun LibraryScreen(
                     prefs = display,
                     onPrefsChange = updateDisplay,
                     searchActive = showSearch,
+                    searchQuery = query,
+                    onSearchQueryChange = { query = it },
+                    onClearSearch = { query = "" },
                     onToggleSearch = {
                         if (selectionMode) exitDirectorySelection()
                         showSearch = !showSearch
@@ -423,14 +426,7 @@ fun LibraryScreen(
                         QuickLinkChip(Icons.Rounded.Favorite, "我的收藏", onOpenFavorites)
                         QuickLinkChip(Icons.Rounded.FileDownload, "已下载", onOpenDownloaded)
                     }
-                    if (showSearch) {
-                        SearchInputBar(
-                            query = query,
-                            onQueryChange = { query = it },
-                            onClear = { query = "" },
-                        )
-                    }
-                    if (!showSearch && loaded && directories.isNotEmpty()) {
+                    if (loaded && directories.isNotEmpty()) {
                         DisplayControlsBar(prefs = display, onChange = updateDisplay)
                     }
                     if (!showSearch && sortLoading) {
@@ -575,9 +571,13 @@ private fun LibraryHeader(
     onPrefsChange: (DisplayPrefs) -> Unit,
     searchActive: Boolean,
     onToggleSearch: () -> Unit,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    onClearSearch: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 22.dp, end = 4.dp, top = 10.dp, bottom = 4.dp),
+        // 与 DirectoryScreen 顶部栏保持相同的 end/top/bottom 内边距：主页与子目录切换时右上角按钮位置不跳动。
+        modifier = Modifier.fillMaxWidth().padding(start = 22.dp, end = 6.dp, top = 4.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -588,7 +588,7 @@ private fun LibraryHeader(
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text("萤页", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+            Text("萤页", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 when {
                     !loaded -> "正在整理书架…"
@@ -597,22 +597,34 @@ private fun LibraryHeader(
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (searchActive) {
+            // 标题保留在左侧并自动省略过长内容；紧凑搜索框紧邻搜索按钮左侧，不遮挡标题与下方控制条。
+            Spacer(Modifier.width(6.dp))
+            HeaderSearchField(
+                query = searchQuery,
+                onQueryChange = onSearchQueryChange,
+                onClear = onClearSearch,
+                placeholder = "搜索目录名、漫画标题（空格分隔多词）",
             )
         }
         IconButton(onClick = onToggleSearch) {
-            Icon(Icons.Rounded.Search, contentDescription = if (searchActive) "关闭搜索" else "搜索", tint = if (searchActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Rounded.Search, contentDescription = if (searchActive) "关闭搜索" else "搜索", tint = if (searchActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground)
         }
         if (loaded && directoryCount > 0) {
             SortMenuButton(prefs = prefs, onChange = onPrefsChange)
         }
         IconButton(onClick = onOpenDownloadManager) {
-            Icon(Icons.Rounded.FileDownload, contentDescription = "下载管理", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Rounded.FileDownload, contentDescription = "下载管理", tint = MaterialTheme.colorScheme.onBackground)
         }
         IconButton(onClick = onRefresh, enabled = loaded && !refreshing) {
-            Icon(Icons.Rounded.Refresh, contentDescription = "刷新", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Rounded.Refresh, contentDescription = "刷新", tint = MaterialTheme.colorScheme.onBackground)
         }
         IconButton(onClick = onOpenSettings) {
-            Icon(Icons.Rounded.Settings, contentDescription = "设置", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Rounded.Settings, contentDescription = "设置", tint = MaterialTheme.colorScheme.onBackground)
         }
     }
 }
@@ -737,6 +749,7 @@ private fun SearchResultsView(
                 ComicBrowserCard(
                     item = item, repo = repo, showNames = prefs.showNames,
                     aspect = waterfallAspect(item.comic.id, "comic"),
+                    showStats = true, showPages = prefs.showPages, showSizes = prefs.showSizes,
                     onClick = { onOpenComic(hit) },
                 )
             }
@@ -758,7 +771,7 @@ private fun SearchResultsView(
                 item(key = "search-status") { SearchStatusRow(searching, searchProgress, coloredDirs.size) }
             }
             lazyItems(hitsWithItems, key = { "search-comic:${it.first.comic.id}" }) { (hit, item) ->
-                ComicBrowserListRow(item = item, repo = repo, prefs = prefs, onClick = { onOpenComic(hit) })
+                ComicBrowserListRow(item = item, repo = repo, prefs = prefs, showStats = true, onClick = { onOpenComic(hit) })
             }
         }
 
@@ -782,6 +795,7 @@ private fun SearchResultsView(
             gridItems(hitsWithItems, key = { "search-comic:${it.first.comic.id}" }) { (hit, item) ->
                 ComicBrowserCard(
                     item = item, repo = repo, showNames = prefs.showNames, aspect = 0.74f,
+                    showStats = true, showPages = prefs.showPages, showSizes = prefs.showSizes,
                     onClick = { onOpenComic(hit) },
                 )
             }
@@ -999,7 +1013,11 @@ private fun DirectoryCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit = {},
 ) {
-    val cover by produceState<ImageBitmap?>(initialValue = null, key1 = dir.id) {
+    // 从子目录返回主页时目录卡片会重新创建：首帧直接使用内存缓存中已加载的封面，避免闪回默认占位图。
+    val cachedCover = remember(dir.id) {
+        runCatching { repo.peekDirectoryCover(dir)?.asImageBitmap() }.getOrNull()
+    }
+    val cover by produceState<ImageBitmap?>(initialValue = cachedCover, key1 = dir.id) {
         // 防抖：快速滑动掠过的目录卡片不发起 SMB 封面请求/解码
         delay(90)
         value = withContext(Dispatchers.IO) {
@@ -1071,7 +1089,10 @@ private fun DirectoryListRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit = {},
 ) {
-    val cover by produceState<ImageBitmap?>(initialValue = null, key1 = dir.id) {
+    val cachedCover = remember(dir.id) {
+        runCatching { repo.peekDirectoryCover(dir)?.asImageBitmap() }.getOrNull()
+    }
+    val cover by produceState<ImageBitmap?>(initialValue = cachedCover, key1 = dir.id) {
         // 防抖：快速滑动掠过的目录卡片不发起 SMB 封面请求/解码
         delay(90)
         value = withContext(Dispatchers.IO) {

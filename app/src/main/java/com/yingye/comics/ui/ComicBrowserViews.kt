@@ -35,8 +35,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +57,8 @@ import com.yingye.comics.data.ComicRef
 import com.yingye.comics.data.DisplayPrefs
 import com.yingye.comics.data.LibraryRepository
 import com.yingye.comics.data.ViewMode
+import com.yingye.comics.data.formatBytes
+import com.yingye.comics.data.searchResultSubtitle
 import com.yingye.comics.data.waterfallAspect
 import kotlinx.coroutines.delay
 
@@ -78,6 +84,31 @@ private fun rememberBrowserCover(comic: ComicRef, repo: LibraryRepository): Imag
     return cover
 }
 
+/**
+ * 搜索结果中按需读取漫画页数：优先读取封面加载时已记录的总页数，旧缓存缺页数时 SMB 漫画才兜底一次；
+ * 非搜索场景（enabled=false）不发起统计。
+ */
+@Composable
+private fun rememberBrowserPageCount(
+    comic: ComicRef,
+    repo: LibraryRepository,
+    cover: ImageBitmap?,
+    enabled: Boolean,
+): Int {
+    var total by remember(comic.id, enabled) { mutableIntStateOf(if (enabled) repo.getTotalPages(comic.id) else 0) }
+    LaunchedEffect(comic.id, cover, enabled) {
+        if (!enabled || cover == null || total > 0) return@LaunchedEffect
+        val cached = repo.getTotalPages(comic.id)
+        if (cached > 0) {
+            total = cached
+        } else if (comic.isSmb) {
+            val n = runCatching { repo.pageCountFor(comic) }.getOrDefault(0)
+            if (n > 0) total = n
+        }
+    }
+    return total
+}
+
 /** 网格/瀑布流漫画卡片：与目录页卡片风格一致；actionIcon 可为爱心（收藏页）或垃圾桶（已下载页）。 */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -91,11 +122,15 @@ fun ComicBrowserCard(
     actionIcon: ImageVector? = null,
     actionTint: Color = MaterialTheme.colorScheme.primary,
     actionDescription: String = "",
+    showStats: Boolean = false,
+    showPages: Boolean = false,
+    showSizes: Boolean = false,
     onClick: () -> Unit,
     onLongClick: () -> Unit = {},
     onAction: (() -> Unit)? = null,
 ) {
     val cover = rememberBrowserCover(item.comic, repo)
+    val total = rememberBrowserPageCount(item.comic, repo, cover, showStats)
     Column(modifier = Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
         Box(
             modifier = Modifier.fillMaxWidth().aspectRatio(aspect.coerceIn(0.5f, 1.6f)).clip(RoundedCornerShape(14.dp))
@@ -123,6 +158,17 @@ fun ComicBrowserCard(
                             Icon(actionIcon, contentDescription = actionDescription, tint = actionTint, modifier = Modifier.size(18.dp))
                         }
                     }
+                }
+            }
+            // 搜索结果按「页码」「大小」开关显示封面角标；默认关闭，不影响历史/收藏/已下载的普通列表。
+            if (showStats && showPages && total > 0) {
+                Surface(shape = RoundedCornerShape(6.dp), color = Color(0xB31A1512), modifier = Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 9.dp)) {
+                    Text("${total}页", style = MaterialTheme.typography.labelSmall, color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp))
+                }
+            }
+            if (showStats && showSizes && item.comic.size > 0L) {
+                Surface(shape = RoundedCornerShape(6.dp), color = Color(0xB31A1512), modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 9.dp)) {
+                    Text(formatBytes(item.comic.size), style = MaterialTheme.typography.labelSmall, color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp))
                 }
             }
         }
@@ -159,6 +205,7 @@ fun ComicBrowserListRow(
     item: BrowserItem,
     repo: LibraryRepository,
     prefs: DisplayPrefs,
+    showStats: Boolean = false,
     selectionMode: Boolean = false,
     selected: Boolean = false,
     actionIcon: ImageVector? = null,
@@ -169,6 +216,7 @@ fun ComicBrowserListRow(
     onAction: (() -> Unit)? = null,
 ) {
     val cover = rememberBrowserCover(item.comic, repo)
+    val total = rememberBrowserPageCount(item.comic, repo, cover, showStats)
     val h = prefs.listCoverHeightDp.dp
     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -189,7 +237,11 @@ fun ComicBrowserListRow(
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(item.comic.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val sub = item.subtitle
+                val sub = if (showStats) {
+                    searchResultSubtitle(prefs.showPages, prefs.showSizes, total, item.comic.size, item.subtitle)
+                } else {
+                    item.subtitle
+                }
                 if (!sub.isNullOrBlank()) {
                     Spacer(Modifier.height(3.dp))
                     Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -229,6 +281,7 @@ fun ComicBrowserContent(
     actionIcon: ImageVector? = null,
     actionTint: Color = MaterialTheme.colorScheme.primary,
     actionDescription: String = "",
+    showStats: Boolean = false,
     onClick: (BrowserItem) -> Unit,
     onLongClick: (BrowserItem) -> Unit = {},
     onAction: ((BrowserItem) -> Unit)? = null,
@@ -242,6 +295,7 @@ fun ComicBrowserContent(
             lazyItems(items, key = { it.comic.id }) { item ->
                 ComicBrowserListRow(
                     item = item, repo = repo, prefs = prefs,
+                    showStats = showStats,
                     selectionMode = selectionMode, selected = item.comic.id in selectedIds,
                     actionIcon = actionIcon, actionTint = actionTint, actionDescription = actionDescription,
                     onClick = { onClick(item) }, onLongClick = { onLongClick(item) },
@@ -259,6 +313,7 @@ fun ComicBrowserContent(
             staggeredItems(items, key = { it.comic.id }) { item ->
                 ComicBrowserCard(
                     item = item, repo = repo, showNames = prefs.showNames,
+                    showStats = showStats, showPages = prefs.showPages, showSizes = prefs.showSizes,
                     aspect = waterfallAspect(item.comic.id, "comic"),
                     selectionMode = selectionMode, selected = item.comic.id in selectedIds,
                     actionIcon = actionIcon, actionTint = actionTint, actionDescription = actionDescription,
@@ -277,6 +332,7 @@ fun ComicBrowserContent(
             gridItems(items, key = { it.comic.id }) { item ->
                 ComicBrowserCard(
                     item = item, repo = repo, showNames = prefs.showNames, aspect = 0.74f,
+                    showStats = showStats, showPages = prefs.showPages, showSizes = prefs.showSizes,
                     selectionMode = selectionMode, selected = item.comic.id in selectedIds,
                     actionIcon = actionIcon, actionTint = actionTint, actionDescription = actionDescription,
                     onClick = { onClick(item) }, onLongClick = { onLongClick(item) },

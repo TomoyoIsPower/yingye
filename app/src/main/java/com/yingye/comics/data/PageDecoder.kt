@@ -11,6 +11,20 @@ import java.nio.ByteBuffer
 import kotlin.math.max
 import kotlin.math.roundToInt
 
+/**
+ * 计算等比缩放到最长边不超过 maxEdge 的目标尺寸（不放大）。
+ * 例：1400×2000、maxEdge=720 → 504×720；800×1200、maxEdge=720 → 480×720；500×650 → 500×650。
+ */
+internal fun scaledWithinMaxEdge(width: Int, height: Int, maxEdge: Int): Pair<Int, Int> {
+    if (width <= 0 || height <= 0 || maxEdge <= 0) return width to height
+    val maxDim = max(width, height)
+    if (maxDim <= maxEdge) return width to height
+    val scale = maxEdge.toFloat() / maxDim.toFloat()
+    val targetW = max(1, (width * scale).roundToInt())
+    val targetH = max(1, (height * scale).roundToInt())
+    return targetW to targetH
+}
+
 /** 一页的解码结果：静态位图，或可播放的动画 WebP/GIF/APNG。 */
 sealed interface PageImage {
     data class Still(val bitmap: Bitmap) : PageImage
@@ -155,11 +169,43 @@ object PageDecoder {
     }
 
     private fun scaleDecoder(decoder: ImageDecoder, width: Int, height: Int, maxEdge: Int) {
-        if (width <= 0 || height <= 0) return
-        val maxDim = max(width, height)
-        if (maxDim > maxEdge) {
-            val s = maxEdge.toFloat() / maxDim
-            decoder.setTargetSize(max(1, (width * s).roundToInt()), max(1, (height * s).roundToInt()))
+        val (targetW, targetH) = scaledWithinMaxEdge(width, height, maxEdge)
+        if (targetW != width || targetH != height) {
+            decoder.setTargetSize(targetW, targetH)
+        }
+    }
+
+    /**
+     * BitmapFactory 回退路径：先用 inSampleSize（2 的幂）粗降采样到目标附近，再按原图宽高比精确缩放到最长边 maxEdge。
+     * 原实现只做 inSampleSize：例如 800×1200、目标 720 时 inSampleSize 仍为 1，得到 800×1200 的过大位图；
+     * 现在保证回退路径与 ImageDecoder 的尺寸一致，不会多占内存或出现“尺寸明显大于设置值”的不一致。
+     */
+    private fun decodeBitmapFallback(bytes: ByteArray, targetMaxEdge: Int, errorMessage: String): Bitmap {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        val srcW = bounds.outWidth
+        val srcH = bounds.outHeight
+        if (srcW <= 0 || srcH <= 0) error(errorMessage)
+        val maxDim = max(srcW, srcH)
+        var sample = 1
+        if (targetMaxEdge > 0 && maxDim > targetMaxEdge) {
+            // 取最大 2 的幂使粗采样后的最长边仍 ≥ 目标值，随后精确缩放；避免一次采样过小导致细节丢失
+            while (maxDim / (sample * 2) >= targetMaxEdge) sample *= 2
+        }
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts) ?: error(errorMessage)
+        val (targetW, targetH) = scaledWithinMaxEdge(srcW, srcH, targetMaxEdge)
+        if (decoded.width == targetW && decoded.height == targetH) return decoded
+        return try {
+            val scaled = Bitmap.createScaledBitmap(decoded, targetW, targetH, true)
+            if (scaled !== decoded) decoded.recycle()
+            scaled
+        } catch (t: Throwable) {
+            // 极端情况下无法创建精确缩放位图时保留粗采样结果，避免崩溃
+            decoded
         }
     }
 
@@ -192,18 +238,7 @@ object PageDecoder {
         } catch (t: Throwable) {
             // 回退到 BitmapFactory
         }
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-        val maxDim = max(bounds.outWidth, bounds.outHeight)
-        var sample = 1
-        if (maxDim > 0) {
-            while (maxDim / (sample * 2) >= targetMaxEdge) sample *= 2
-        }
-        val opts = BitmapFactory.Options().apply {
-            inSampleSize = sample
-            inPreferredConfig = Bitmap.Config.ARGB_8888
-        }
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts) ?: error("无法解码该页图片")
+        return decodeBitmapFallback(bytes, targetMaxEdge, "无法解码该页图片")
     }
 
     /** 仅取静态首帧（封面、缩略图；动图会走 BitmapFactory 取第一帧）。 */
@@ -217,15 +252,7 @@ object PageDecoder {
         } catch (t: Throwable) {
             // fallback below
         }
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-        val maxDim = max(bounds.outWidth, bounds.outHeight)
-        var sample = 1
-        if (maxDim > 0) {
-            while (maxDim / (sample * 2) >= maxEdge) sample *= 2
-        }
-        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts) ?: error("无法生成封面")
+        return decodeBitmapFallback(bytes, maxEdge, "无法生成封面")
     }
 
     /** 从顺序 ZIP 流中读取第一张图片条目的字节（用于零拷贝本地源的封面/校验）。 */

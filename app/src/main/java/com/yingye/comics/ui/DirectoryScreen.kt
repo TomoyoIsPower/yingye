@@ -94,6 +94,7 @@ import com.yingye.comics.data.DownloadCenter
 import com.yingye.comics.data.DownloadRequest
 import com.yingye.comics.data.DownloadService
 import com.yingye.comics.data.folderFavoriteKey
+import com.yingye.comics.data.folderListSubtitle
 import com.yingye.comics.data.formatBytes
 import com.yingye.comics.data.KIND_LOCAL_FILES
 import com.yingye.comics.data.LibraryDirectory
@@ -181,7 +182,6 @@ fun DirectoryScreen(
     var scrollResetTick by remember(directory.id) { mutableIntStateOf(0) }
     var resetScrollToTopPending by remember(directory.id) { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
-    val focusRequester = remember { FocusRequester() }
     var selectionMode by remember(directory.id, currentPath) { mutableStateOf(false) }
     var selectedIds by remember(directory.id, currentPath) { mutableStateOf<Set<String>>(emptySet()) }
     var selectedFolderPaths by remember(directory.id, currentPath) { mutableStateOf<Set<String>>(emptySet()) }
@@ -245,17 +245,6 @@ fun DirectoryScreen(
         }
     }
 
-    // 打开搜索框时自动聚焦并弹出软键盘
-    LaunchedEffect(showSearch) {
-        if (showSearch) {
-            delay(120)
-            runCatching { focusRequester.requestFocus() }
-            keyboard?.show()
-        } else {
-            keyboard?.hide()
-        }
-    }
-
     LaunchedEffect(directory.id, currentPath, reloadTick) {
         loading = true
         error = null
@@ -272,10 +261,11 @@ fun DirectoryScreen(
         loading = false
     }
 
-    // 子目录大小角标（以及按大小排序）都需要：存在子文件夹时始终在后台读取档案索引并按 SMB/本地文件元数据汇总大小。
-    // 索引首次可能较慢（有缓存后很快），不阻塞目录卡片展示，汇总完成后角标自动刷新。
-    LaunchedEffect(directory.id, currentPath, reloadTick, entries) {
-        if (entries.none { it is DirEntry.Folder }) {
+    // 子目录大小角标（showSizes）与按大小排序都需要目录体积：只有显示大小或按大小排序时才在后台读取档案索引并汇总，
+    // 隐藏大小时不再做无谓的大小统计。索引首次可能较慢（有缓存后很快），不阻塞目录卡片展示，汇总完成后角标自动刷新。
+    LaunchedEffect(directory.id, currentPath, reloadTick, entries, display.showSizes, display.sortField) {
+        val needFolderSizes = display.showSizes || display.sortField == SortField.SIZE
+        if (!needFolderSizes || entries.none { it is DirEntry.Folder }) {
             folderSizes = emptyMap()
             sizeLoading = false
             return@LaunchedEffect
@@ -455,6 +445,7 @@ fun DirectoryScreen(
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(
+                // 右侧按钮内边距（end/top/bottom）与 LibraryScreen.LibraryHeader 保持一致，切换页面时按钮不位移。
                 modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -488,13 +479,24 @@ fun DirectoryScreen(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                if (showSearch) {
+                    Spacer(Modifier.width(4.dp))
+                    HeaderSearchField(
+                        query = query,
+                        onQueryChange = { query = it },
+                        onClear = { query = "" },
+                        placeholder = "搜索当前目录的子文件夹或漫画标题",
+                    )
+                }
                 IconButton(onClick = {
                     showSearch = !showSearch
                     if (!showSearch) query = ""
                 }) {
                     Icon(Icons.Rounded.Search, contentDescription = if (showSearch) "关闭搜索" else "搜索", tint = if (showSearch) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground)
                 }
-                if (!loading && error == null && entries.isNotEmpty()) {
+                // 加载中也保留排序按钮（进入子目录、返回上一级、刷新时不再先消失再出现）；
+                // 只有在加载完成后确认目录为空时才不显示。
+                if (loading || entries.isNotEmpty()) {
                     SortMenuButton(prefs = display, onChange = { p ->
                         val sortChanged = p.sortField != display.sortField || p.sortAscending != display.sortAscending
                         updateDisplay(p)
@@ -545,27 +547,7 @@ fun DirectoryScreen(
                     onCancel = { exitSelection() },
                 )
             } else {
-                if (showSearch) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            value = query,
-                            onValueChange = { query = it },
-                            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
-                            singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
-                            placeholder = { Text("在当前目录搜索子文件夹或漫画标题（空格分隔多词）", style = MaterialTheme.typography.bodySmall) },
-                            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                            trailingIcon = {
-                                if (query.isNotEmpty()) {
-                                    IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, contentDescription = "清空搜索") }
-                                }
-                            },
-                            textStyle = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                }
-
-                if (!showSearch && !loading && error == null && entries.isNotEmpty()) {
+                if (!loading && error == null && entries.isNotEmpty()) {
                     DisplayControlsBar(prefs = display, onChange = { p ->
                         // 切换网格/瀑布流/列表前先保存当前视图的滚动位置
                         if (p.viewMode != display.viewMode) saveCurrentScroll()
@@ -645,8 +627,9 @@ fun DirectoryScreen(
 
                 display.viewMode == ViewMode.LIST -> LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 26.dp),
+                    // 顶部留白放在 Lazy 视口外侧（固定）：contentPadding 的 top 会随内容滚动消失，上滑后封面会贴住上方的「名/网格」控制条。
+                    modifier = Modifier.fillMaxSize().padding(top = 4.dp),
+                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 26.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     lazyItems(visibleEntries, key = { entryKey(it) }) { entry ->
@@ -677,8 +660,9 @@ fun DirectoryScreen(
                 display.viewMode == ViewMode.STAGGERED -> LazyVerticalStaggeredGrid(
                     state = staggeredState,
                     columns = StaggeredGridCells.Fixed(display.staggerColumns),
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 26.dp),
+                    // 固定顶部间距：与网格/列表一样放在滚动视口外侧，滚动时封面不会贴住上方控制条。
+                    modifier = Modifier.fillMaxSize().padding(top = 8.dp),
+                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 26.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalItemSpacing = 8.dp,
                 ) {
@@ -686,7 +670,7 @@ fun DirectoryScreen(
                         when (entry) {
                             is DirEntry.Folder -> FolderCard(
                                 directory = directory, repo = repo, name = entry.name, path = entry.path,
-                                showNames = display.showNames, aspect = waterfallAspect(entry.path, "folder"),
+                                showNames = display.showNames, showSizes = display.showSizes, aspect = waterfallAspect(entry.path, "folder"),
                                 sizeBytes = folderSizes[entry.path] ?: 0L,
                                 selectionMode = selectionMode, selected = entry.path in selectedFolderPaths,
                                 onClick = { onFolderClick(entry) },
@@ -695,7 +679,7 @@ fun DirectoryScreen(
                             )
 
                             is DirEntry.Comic -> ComicCard(
-                                comic = entry.ref, repo = repo, showNames = display.showNames,
+                                comic = entry.ref, repo = repo, showNames = display.showNames, showPages = display.showPages, showSizes = display.showSizes,
                                 aspect = waterfallAspect(entry.ref.id, "comic"),
                                 selectionMode = selectionMode, selected = entry.ref.id in selectedIds,
                                 downloaded = entry.ref.id in downloadedIds,
@@ -710,8 +694,9 @@ fun DirectoryScreen(
                 else -> LazyVerticalGrid(
                     state = gridState,
                     columns = GridCells.Adaptive(minSize = display.gridMinSizeDp.dp),
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 26.dp),
+                    // 固定顶部间距：放在滚动视口外侧，保证向上滑动后「名/网格」下边框与封面之间仍保持与顶部相同的距离。
+                    modifier = Modifier.fillMaxSize().padding(top = 8.dp),
+                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 26.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -719,7 +704,7 @@ fun DirectoryScreen(
                         when (entry) {
                             is DirEntry.Folder -> FolderCard(
                                 directory = directory, repo = repo, name = entry.name, path = entry.path,
-                                showNames = display.showNames, aspect = 0.74f,
+                                showNames = display.showNames, showSizes = display.showSizes, aspect = 0.74f,
                                 sizeBytes = folderSizes[entry.path] ?: 0L,
                                 selectionMode = selectionMode, selected = entry.path in selectedFolderPaths,
                                 onClick = { onFolderClick(entry) },
@@ -728,7 +713,7 @@ fun DirectoryScreen(
                             )
 
                             is DirEntry.Comic -> ComicCard(
-                                comic = entry.ref, repo = repo, showNames = display.showNames, aspect = 0.74f,
+                                comic = entry.ref, repo = repo, showNames = display.showNames, showPages = display.showPages, showSizes = display.showSizes, aspect = 0.74f,
                                 selectionMode = selectionMode, selected = entry.ref.id in selectedIds,
                                 downloaded = entry.ref.id in downloadedIds,
                                 onClick = { onComicClick(entry.ref) },
@@ -780,7 +765,16 @@ private sealed interface CoverLoadState {
 @Composable
 private fun rememberFolderCoverImage(directory: LibraryDirectory, repo: LibraryRepository, path: String): ImageBitmap? {
     var attempt by remember(directory.id, path) { mutableIntStateOf(0) }
-    val state by produceState<CoverLoadState>(initialValue = CoverLoadState.Loading, key1 = "${directory.id}:$path", key2 = attempt) {
+    // 从主页/上级目录切回本页时 Composable 会重新创建：先同步读取内存封面缓存作为初始值，
+    // 首帧直接显示正常封面，避免先短暂显示默认占位图后再异步加载。
+    val cachedCover = remember(directory.id, path) {
+        runCatching { repo.peekFolderCover(directory, path)?.asImageBitmap() }.getOrNull()
+    }
+    val state by produceState<CoverLoadState>(
+        initialValue = cachedCover?.let { CoverLoadState.Success(it) } ?: CoverLoadState.Loading,
+        key1 = "${directory.id}:$path",
+        key2 = attempt,
+    ) {
         // 防抖：快速滑动经过的卡片停留不足 90ms 就直接取消，不发起无用的 SMB 连接/磁盘 JPEG 解码
         delay(90)
         value = withContext(Dispatchers.IO) {
@@ -801,7 +795,15 @@ private fun rememberFolderCoverImage(directory: LibraryDirectory, repo: LibraryR
 @Composable
 private fun rememberComicCoverImage(comic: ComicRef, repo: LibraryRepository): ImageBitmap? {
     var attempt by remember(comic.id) { mutableIntStateOf(0) }
-    val state by produceState<CoverLoadState>(initialValue = CoverLoadState.Loading, key1 = comic.id, key2 = attempt) {
+    // 同上：页面切换重建时先用内存缓存中的已有封面，避免首帧回退为占位图。
+    val cachedCover = remember(comic.id) {
+        runCatching { repo.peekComicCover(comic)?.asImageBitmap() }.getOrNull()
+    }
+    val state by produceState<CoverLoadState>(
+        initialValue = cachedCover?.let { CoverLoadState.Success(it) } ?: CoverLoadState.Loading,
+        key1 = comic.id,
+        key2 = attempt,
+    ) {
         // 防抖：快速滑动经过的卡片停留不足 90ms 就直接取消，不发起无用的 SMB 连接/页解码/位图分配
         delay(90)
         value = withContext(Dispatchers.IO) {
@@ -827,6 +829,7 @@ private fun FolderCard(
     name: String,
     path: String,
     showNames: Boolean,
+    showSizes: Boolean = true,
     aspect: Float,
     sizeBytes: Long = 0L,
     selectionMode: Boolean = false,
@@ -871,7 +874,7 @@ private fun FolderCard(
                 }
             }
             // 目录缩略图只显示大小（右下角），不显示页数
-            if (sizeBytes > 0L) {
+            if (showSizes && sizeBytes > 0L) {
                 Surface(shape = RoundedCornerShape(6.dp), color = Color(0xB31A1512), modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 6.dp)) {
                     Text(formatBytes(sizeBytes), style = MaterialTheme.typography.labelSmall, color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp))
                 }
@@ -898,6 +901,8 @@ private fun ComicCard(
     comic: ComicRef,
     repo: LibraryRepository,
     showNames: Boolean,
+    showPages: Boolean = true,
+    showSizes: Boolean = true,
     aspect: Float,
     selectionMode: Boolean = false,
     selected: Boolean = false,
@@ -965,13 +970,13 @@ private fun ComicCard(
                     Text("设置为封面", style = MaterialTheme.typography.labelSmall, color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp))
                 }
             }
-            // 缩略图角标：左下页数、右下大小（放在底部进度条上方）
-            if (total > 0) {
+            // 缩略图角标：左下页数（受「页码」开关控制）、右下大小（放在底部进度条上方）
+            if (showPages && total > 0) {
                 Surface(shape = RoundedCornerShape(6.dp), color = Color(0xB31A1512), modifier = Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 9.dp)) {
                     Text("${total}页", style = MaterialTheme.typography.labelSmall, color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp))
                 }
             }
-            if (comic.size > 0L) {
+            if (showSizes && comic.size > 0L) {
                 Surface(shape = RoundedCornerShape(6.dp), color = Color(0xB31A1512), modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 9.dp)) {
                     Text(formatBytes(comic.size), style = MaterialTheme.typography.labelSmall, color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp))
                 }
@@ -1033,13 +1038,12 @@ private fun FolderListRow(
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(3.dp))
-                // 目录列表行只显示大小（不显示页数）
-                val folderSub = buildString {
-                    if (sizeBytes > 0L) append(formatBytes(sizeBytes)).append(" · ")
-                    append("长按可多选收藏 / 下载")
+                // 目录列表行只按「大小」开关显示文件夹大小（不显示页数，也不再显示长按操作提示）
+                val folderSub = folderListSubtitle(prefs.showSizes, sizeBytes)
+                if (folderSub.isNotEmpty()) {
+                    Spacer(Modifier.height(3.dp))
+                    Text(folderSub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-                Text(folderSub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (selectionMode) {
                     Surface(onClick = onSetAsCover, shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.padding(top = 5.dp)) {
                         Text("设置为封面", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
@@ -1115,11 +1119,19 @@ private fun ComicListRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(comic.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(3.dp))
-                // 列表模式：标题下方显示 页数 · 大小（已读时附带进度）
+                // 列表模式：标题下方按开关显示 页码 · 大小，已读时附带进度（隐藏页码/大小时自动去掉多余分隔符）
                 val sub = buildString {
-                    if (total > 0) append("${total}页") else append("页数统计中…")
-                    if (comic.size > 0L) append(" · ").append(formatBytes(comic.size))
-                    if (total > 0) append(" · 已读 ${(((progress + 1) * 100) / total).coerceIn(0, 100)}%")
+                    if (prefs.showPages) {
+                        if (total > 0) append("${total}页") else append("页数统计中…")
+                    }
+                    if (prefs.showSizes && comic.size > 0L) {
+                        if (isNotEmpty()) append(" · ")
+                        append(formatBytes(comic.size))
+                    }
+                    if (total > 0) {
+                        if (isNotEmpty()) append(" · ")
+                        append("已读 ${(((progress + 1) * 100) / total).coerceIn(0, 100)}%")
+                    }
                 }
                 Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (selectionMode) {

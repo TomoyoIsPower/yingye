@@ -201,16 +201,18 @@ private fun DownloadFolderTile(
 private fun DownloadFolderRow(
     group: DownloadFolderGroup,
     repo: LibraryRepository,
+    prefs: DisplayPrefs,
     selectionMode: Boolean,
     selected: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
     val cover = rememberDownloadedFolderCover(group, repo)
+    val h = prefs.listCoverHeightDp.dp
     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
-                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(12.dp))
+                modifier = Modifier.height(h).aspectRatio(0.76f).clip(RoundedCornerShape(10.dp))
                     .background(Brush.linearGradient(listOf(Color(0xFFFFE7C2), Color(0xFFF8D29A)))),
                 contentAlignment = Alignment.Center,
             ) {
@@ -268,7 +270,7 @@ private fun DownloadFolderContent(
         ) {
             lazyItems(groups, key = { it.key }) { g ->
                 DownloadFolderRow(
-                    group = g, repo = repo,
+                    group = g, repo = repo, prefs = prefs,
                     selectionMode = selectionMode, selected = g.key in selectedKeys,
                     onClick = { onClick(g) }, onLongClick = { onLongClick(g) },
                 )
@@ -413,6 +415,10 @@ fun DownloadedScreen(
             onToggleSearch = { showSearch = !showSearch; if (!showSearch) query = "" },
             onOpenSettings = onOpenSettings,
             onOpenDownloadManager = onOpenDownloadManager,
+            searchQuery = query,
+            onSearchQueryChange = { query = it },
+            onClearSearch = { query = "" },
+            searchPlaceholder = if (activeGroup == null) "搜索已下载的上级目录名称…" else "搜索当前目录内已下载漫画的标题…",
             trailing = if (!selectionMode && !showSearch && ((activeGroup != null && activeGroup.records.isNotEmpty()) || (activeGroup == null && groups.isNotEmpty()))) {
                 {
                     TextButton(onClick = {
@@ -445,14 +451,7 @@ fun DownloadedScreen(
                 onCancel = { exitSelection() },
             )
         }
-        if (showSearch) {
-            ExtraSearchBar(
-                query = query,
-                onQueryChange = { query = it },
-                onClear = { query = "" },
-                placeholder = if (activeGroup == null) "搜索已下载的上级目录名称…" else "搜索当前目录内已下载漫画的标题…",
-            )
-        } else if (downloaded.isNotEmpty()) {
+        if (downloaded.isNotEmpty()) {
             DisplayControlsBar(prefs = prefs, onChange = updatePrefs)
         }
         if (running) {
@@ -520,6 +519,7 @@ fun DownloadedScreen(
                 },
                 prefs = prefs,
                 repo = repo,
+                showStats = showSearch,
                 contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 24.dp),
                 selectionMode = selectionMode,
                 selectedIds = selectedComicIds,

@@ -110,15 +110,18 @@ class LibraryRepository(private val context: Context) {
     private val scrollPrefs = context.getSharedPreferences("manxia_scroll_positions_v1", Context.MODE_PRIVATE)
     private val scrollPosMem = java.util.concurrent.ConcurrentHashMap<String, Pair<Int, Int>>()
     /**
-     * 封面内存缓存：720px 缩略图单张约 1–2MB，原 16MB 只能放约 8 张，滚动时频繁驱逐→反复磁盘 JPEG 解码→卡顿/GC。
-     * 提升到 48MB（约 25–40 张）让一屏与本页附近封面常驻内存，减少滚动重复解码。
+     * 封面内存缓存：720px 缩略图单张约 1–2MB。预算按应用堆上限动态分配（堆的 1/4，限制在 48–128MB）：
+     *  - 512MB 堆上限设备分配 128MB（约 80 张封面），足以同时保留「上一级目录 + 当前目录」两层的可见封面，
+     *    来回切换时不会因 LRU 互相淘汰而让部分封面从磁盘重新解码（表现为先闪默认占位图、且每次闪的封面不同）；
+     *  - 256MB 堆上限设备分配 64MB，低堆设备最低保持 48MB；实际占用仍由 LruCache 按 bitmap byteCount 严格限制。
      */
-    private val coverMem = object : LruCache<String, Bitmap>(48 * 1024) {
+    private val coverMem = object : LruCache<String, Bitmap>(coverMemoryBudgetKb()) {
         override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
     }
     /** 限制同时进行的 SMB 封面连接数，避免大量卡片同时请求把服务器/连接池压垮导致部分封面永久失败。 */
     private val smbCoverGate = Semaphore(6)
     private val storagePrefs = context.getSharedPreferences("manxia_storage_prefs", Context.MODE_PRIVATE)
+    private val coverPrefs = context.getSharedPreferences("yingye_cover_prefs", Context.MODE_PRIVATE)
     /** 最近一次成功导入的 SMB 连接信息（不含目录/路径）；用于下次打开 SMB 导入对话框时回填。 */
     private val smbRememberPrefs = context.getSharedPreferences("yingye_smb_last_connection_v1", Context.MODE_PRIVATE)
     /** 搜索/大小统计用的档案索引内存缓存（目录 id → 档案列表）；SMB 索引同时落盘。 */
@@ -728,21 +731,34 @@ class LibraryRepository(private val context: Context) {
         return if (norm.isEmpty()) "dir:$directoryId" else "folder:$directoryId:$norm"
     }
 
-    private fun loadCustomCover(directoryId: String, targetPath: String, cacheKey: String): Bitmap? {
+    private fun loadCustomCover(directoryId: String, targetPath: String, cacheKey: String, maxEdge: Int): Bitmap? {
         try {
             val f = customCoverFile(directoryId, targetPath)
             if (!f.exists() || f.length() <= 0L) return null
-            val bmp = BitmapFactory.decodeFile(f.absolutePath) ?: return null
+            val raw = BitmapFactory.decodeFile(f.absolutePath) ?: return null
+            // 自定义封面按当前设置的最长边缩放（不放大原图），再刷新内存与显示缓存（覆盖此前自动挑选的旧封面）
+            val bmp = scaleCoverBitmap(raw, maxEdge)
             // 命中自定义封面：刷新内存与显示缓存（覆盖此前自动挑选的旧封面）
             coverMem.put(cacheKey, bmp)
             runCatching {
-                val dest = coverDiskFile(cacheKey)
-                if (dest.absolutePath != f.absolutePath) f.copyTo(dest, overwrite = true)
+                coverDiskFile(cacheKey).outputStream().use { out ->
+                    bmp.compress(Bitmap.CompressFormat.JPEG, COVER_JPEG_QUALITY, out)
+                }
             }
             return bmp
         } catch (t: Throwable) {
             return null
         }
+    }
+
+    /** 按最长边上限等比缩小位图（不放大）；用于自定义封面跟随封面分辨率设置。 */
+    private fun scaleCoverBitmap(bitmap: Bitmap, maxEdge: Int): Bitmap {
+        if (maxEdge <= 0) return bitmap
+        val (targetW, targetH) = scaledWithinMaxEdge(bitmap.width, bitmap.height, maxEdge)
+        if (targetW == bitmap.width && targetH == bitmap.height) return bitmap
+        val scaled = runCatching { Bitmap.createScaledBitmap(bitmap, targetW, targetH, true) }.getOrNull() ?: return bitmap
+        if (scaled !== bitmap) bitmap.recycle()
+        return scaled
     }
 
     private fun applyCustomCover(directoryId: String, targetPath: String, bitmap: Bitmap) {
@@ -757,7 +773,7 @@ class LibraryRepository(private val context: Context) {
     /** 把某本漫画的封面设置为 directory 的 targetPath（相对导入目录根；"" 为导入目录本身）的自定义封面。 */
     suspend fun setDirectoryCoverFromComic(directory: LibraryDirectory, targetPath: String, sourceComic: ComicRef): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
-            val bmp = loadComicCover(sourceComic, COVER_MAX_EDGE) ?: error("无法读取这本漫画的封面")
+            val bmp = loadComicCover(sourceComic) ?: error("无法读取这本漫画的封面")
             applyCustomCover(directory.id, targetPath, bmp)
         }
     }
@@ -767,7 +783,7 @@ class LibraryRepository(private val context: Context) {
         runCatching {
             val normSource = normalizedCoverPath(sourceFolderPath)
             if (normSource.isEmpty()) error("无效的子目录")
-            val bmp = loadFolderCover(directory, normSource, COVER_MAX_EDGE) ?: error("无法读取这个子目录的封面")
+            val bmp = loadFolderCover(directory, normSource) ?: error("无法读取这个子目录的封面")
             applyCustomCover(directory.id, targetPath, bmp)
         }
     }
@@ -808,7 +824,8 @@ class LibraryRepository(private val context: Context) {
     }
 
     /** 读取一本书的封面（内存/磁盘缓存 → 解码；阻塞，应在 IO 线程调用）。 */
-    fun loadComicCoverBlocking(comic: ComicRef, maxEdge: Int = COVER_MAX_EDGE): Bitmap? {
+    fun loadComicCoverBlocking(comic: ComicRef, requestedMaxEdge: Int = -1): Bitmap? {
+        val maxEdge = coverEdgeFor(requestedMaxEdge)
         val key = "comic:${comic.id}"
         cachedCover(key)?.let { return it }
         val bitmap: Bitmap? = try {
@@ -988,7 +1005,7 @@ class LibraryRepository(private val context: Context) {
     }
 
     /** 读取漫画封面：SMB 走并发门控（最多 3 个同时连接），本地直接读取。 */
-    suspend fun loadComicCover(comic: ComicRef, maxEdge: Int = COVER_MAX_EDGE): Bitmap? {
+    suspend fun loadComicCover(comic: ComicRef, maxEdge: Int = -1): Bitmap? {
         return if (comic.isSmb) {
             smbCoverGate.withPermit { withContext(Dispatchers.IO) { loadComicCoverBlocking(comic, maxEdge) } }
         } else {
@@ -996,13 +1013,46 @@ class LibraryRepository(private val context: Context) {
         }
     }
 
+    /**
+     * 同步读取已加载的封面内存缓存（不触发磁盘 JPEG 解码或网络请求）。
+     * 主页与子目录页面在 Composable 重建（来回切换）时用它作为封面初始值，
+     * 让首帧直接复用上次显示的封面，避免先短暂显示默认占位图再加载。
+     */
+    fun peekDirectoryCover(dir: LibraryDirectory): Bitmap? = coverMem.get("dir:${dir.id}")
+
+    fun peekFolderCover(dir: LibraryDirectory, subPath: String): Bitmap? = coverMem.get("folder:${dir.id}:$subPath")
+
+    fun peekComicCover(comic: ComicRef): Bitmap? = coverMem.get("comic:${comic.id}")
+
+    /** 当前封面解码分辨率（最长边，px）；非法值回退默认 720px。 */
+    fun currentCoverEdge(): Int {
+        val edge = coverPrefs.getInt(KEY_COVER_EDGE, DEFAULT_COVER_EDGE)
+        return if (edge in COVER_EDGE_OPTIONS) edge else DEFAULT_COVER_EDGE
+    }
+
+    /**
+     * 修改封面分辨率：先清空旧尺寸的封面内存/磁盘缓存（自定义封面原图保存在 filesDir/cover_overrides，不丢失），
+     * 再保存新值；返回主页/目录页后按新尺寸重新生成并显示封面。
+     */
+    @Synchronized
+    fun setCoverEdge(edge: Int) {
+        if (edge !in COVER_EDGE_OPTIONS) return
+        if (currentCoverEdge() == edge) return
+        clearCoverCaches()
+        coverPrefs.edit().putInt(KEY_COVER_EDGE, edge).apply()
+    }
+
+    /** maxEdge 由调用方显式指定时优先（如外层已解析的尺寸），否则读取当前设置。 */
+    private fun coverEdgeFor(maxEdge: Int): Int = if (maxEdge > 0) maxEdge else currentCoverEdge()
+
     /** 目录封面：从目录内（含浅层子目录）找几本漫画，按目录 id 稳定“随机”选一本的首帧。 */
-    suspend fun loadDirectoryCover(dir: LibraryDirectory, maxEdge: Int = COVER_MAX_EDGE): Bitmap? {
+    suspend fun loadDirectoryCover(dir: LibraryDirectory, requestedMaxEdge: Int = -1): Bitmap? {
+        val maxEdge = coverEdgeFor(requestedMaxEdge)
         val key = "dir:${dir.id}"
         // 内存/磁盘缓存读取（含磁盘 JPEG 解码）统一放到 IO 线程，绝不在主线程做磁盘解码
         withContext(Dispatchers.IO) { cachedCover(key) }?.let { return it }
         // 用户手动设置的自定义封面优先于自动挑选的封面（持久化在私有目录，不受缓存清理影响）
-        withContext(Dispatchers.IO) { loadCustomCover(dir.id, "", key) }?.let { return it }
+        withContext(Dispatchers.IO) { loadCustomCover(dir.id, "", key, maxEdge) }?.let { return it }
         return if (dir.isSmb) {
             smbCoverGate.withPermit { withContext(Dispatchers.IO) { loadDirectoryCoverInner(dir, maxEdge) } }
         } else {
@@ -1058,12 +1108,13 @@ class LibraryRepository(private val context: Context) {
     }
 
     /** 子目录封面：取该子目录内（含浅层子目录）某本漫画的首帧；缓存键为 folder:<dirId>:<subPath>。 */
-    suspend fun loadFolderCover(dir: LibraryDirectory, subPath: String, maxEdge: Int = COVER_MAX_EDGE): Bitmap? {
+    suspend fun loadFolderCover(dir: LibraryDirectory, subPath: String, requestedMaxEdge: Int = -1): Bitmap? {
+        val maxEdge = coverEdgeFor(requestedMaxEdge)
         val key = "folder:${dir.id}:$subPath"
         // 缓存命中检查/磁盘解码放在 IO 线程（滚动目录时每张卡片都会调用，避免主线程解码造成掉帧）
         withContext(Dispatchers.IO) { cachedCover(key) }?.let { return it }
         // 用户为该子目录设置的自定义封面优先（由上级目录中长按漫画/子目录后“设置为封面”写入）
-        withContext(Dispatchers.IO) { loadCustomCover(dir.id, subPath, key) }?.let { return it }
+        withContext(Dispatchers.IO) { loadCustomCover(dir.id, subPath, key, maxEdge) }?.let { return it }
         val block: suspend () -> Bitmap? = {
             try {
                 val candidate: ComicRef? = when (dir.kind) {
@@ -2222,8 +2273,10 @@ class LibraryRepository(private val context: Context) {
         private const val MIN_MAX_CACHE_BYTES = 1L * 1024 * 1024 * 1024
         private const val MAX_MAX_CACHE_BYTES = 100L * 1024 * 1024 * 1024
         /** 设置页可选的缓存上限（GB）；默认 10GB。 */
-        /** 封面缩略图缓存策略：最长边 720px、JPEG 质量 86（高分辨率下无明显锯齿；不保存原图，SMB 封面也不写整页缓存）。 */
-        private const val COVER_MAX_EDGE = 720
+        /** 封面缩略图默认最长边 720px、JPEG 质量 86；用户可在设置页选择 480–1080px（不保存原图，SMB 封面不写整页缓存）。 */
+        const val DEFAULT_COVER_EDGE = 720
+        val COVER_EDGE_OPTIONS = listOf(480, 600, 720, 840, 960, 1080)
+        private const val KEY_COVER_EDGE = "cover_edge"
         private const val COVER_JPEG_QUALITY = 86
         private const val COVER_CACHE_VERSION = 3
         /** SMB 大文件并行下载：4 条独立连接、4MB 分块（≥4MB 启用，失败自动回退顺序流）。 */
@@ -2231,6 +2284,15 @@ class LibraryRepository(private val context: Context) {
         private const val PARALLEL_MIN_BYTES = 4L * 1024 * 1024
         val CACHE_CAPACITY_OPTIONS_GB = listOf(2, 5, 10, 20, 30, 50)
     }
+}
+
+/**
+ * 封面内存缓存预算（单位 KB）：应用堆上限的 1/4，限制在 48–128MB。
+ * 例：512MB 堆 → 128MB；256MB 堆 → 64MB；128MB 堆 → 48MB。
+ */
+internal fun coverMemoryBudgetKb(maxHeapBytes: Long = Runtime.getRuntime().maxMemory()): Int {
+    val quarterMb = maxHeapBytes / (4L * 1024L * 1024L)
+    return (quarterMb.coerceIn(48L, 128L) * 1024L).toInt()
 }
 
 /** 应用内缓存/副本占用明细（字节）。 */
