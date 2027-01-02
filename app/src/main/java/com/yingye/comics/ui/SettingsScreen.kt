@@ -150,7 +150,7 @@ fun SettingsScreen(
                     if (directories.isEmpty()) {
                         Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
                             Text(
-                                "还没有导入任何目录。返回书架，点击「导入漫画」添加本地文件夹、ZIP/CBZ 或 SMB 目录。",
+                                "还没有导入任何目录。返回书架，点击「导入漫画」添加本地文件夹、漫画压缩包（ZIP/CBZ、RAR/CBR、7z/CB7、TAR/CBT）或 SMB 目录。",
                                 modifier = Modifier.padding(16.dp),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,

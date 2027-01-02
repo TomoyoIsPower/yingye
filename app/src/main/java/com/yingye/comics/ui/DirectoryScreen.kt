@@ -601,7 +601,7 @@ fun DirectoryScreen(
                 ) {
                     Icon(Icons.Rounded.AutoStories, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), modifier = Modifier.size(48.dp))
                     Spacer(Modifier.height(12.dp))
-                    Text("这个目录里没有子文件夹或 ZIP / CBZ 漫画", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center)
+                    Text("这个目录里没有子文件夹、可读压缩包或散图漫画", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(6.dp))
                     Text("试试进入其它子目录，或在「设置 → 漫画目录」中同步 / 修改这个目录。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 }

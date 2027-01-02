@@ -2,7 +2,7 @@
 
 > 夜幕里，一页微光。把喜欢的漫画收进安静的夜读空间。
 
-受 CDisplayEx 使用体验启发、**用 Kotlin + Jetpack Compose 全新实现**的精简 Android 漫画阅读器，**原生支持动态 WebP / GIF / APNG 多帧漫画页**。当前版本 **1.0.1**。
+受 CDisplayEx 使用体验启发、**用 Kotlin + Jetpack Compose 全新实现**的精简 Android 漫画阅读器，**原生支持动态 WebP / GIF / APNG 多帧漫画页**，支持 **ZIP/CBZ、RAR/CBR、7z/CB7、TAR/CBT** 归档，并可直接把目录内的散装图片当作漫画阅读。当前版本 **1.0.2**。
 
 <p align="center">
   <a href="docs/screenshots/home.webp"><img src="docs/screenshots/home.webp" alt="萤页书架首页：本地与 SMB 2/3 漫画书库实机截图" width="880"></a>
@@ -12,14 +12,14 @@
 | 项目 | 值 |
 |---|---|
 | 应用名 / 包名 | 萤页（YingYe） / `com.yingye.comics` |
-| 版本 | **1.0.1**（versionCode 32） |
+| 版本 | **1.0.2**（versionCode 33） |
 | minSdk / targetSdk / compileSdk | 28 / 35 / 35（Android 9+） |
 | 技术栈 | Kotlin 2.0.21 · Jetpack Compose BOM 2024.12.01 · Material 3 · Gradle 8.9 · AGP 8.7.3 · JDK 17 |
-| APK（release 正式包） | `dist/YingYe-1.0.1.apk`（**50,342,765** 字节，release 变体、**非 debuggable**、发布密钥 v2 签名） |
-| APK SHA-256 | `f8eb55cebcfcaa5b0fad3ed3adad2ec8edbc21f1bab9145cb872dc8c0d75dff8` |
+| APK（release 正式包） | `dist/YingYe-1.0.2.apk`（**60,551,059** 字节，release 变体、**非 debuggable**、发布密钥 v2 签名） |
+| APK SHA-256 | `f46be606b215970204369b4e86ec38a440f1307b34f1d7a8052ed300d4642e06` |
 | 发布签名证书 SHA-256 | `df691d41c01419c964efb8108faf48183c71ba3cc169b5982aeeda44e0290197`（`CN=YingYe, OU=Mobile, O=YingYe, L=Shanghai, ST=Shanghai, C=CN`） |
 
-> 安装说明：1.0.0 起应用包名/包身份改为 `com.yingye.comics`，属于全新应用身份，**不会覆盖旧包名的版本**，旧版本的数据不自动继承；如需保留旧版可先不卸载旧应用。正式包使用专用发布密钥，与之前测试用 debug 包签名不同，**若已装过 debug 测试包，请先卸载对应 debug 应用（会清除其中的测试数据）再安装正式包**，否则会提示签名不一致/无法安装。1.0.1 与 1.0.0 使用同一发布密钥与包名，可直接覆盖升级并保留数据。
+> 安装说明：1.0.0 起应用包名/包身份改为 `com.yingye.comics`，属于全新应用身份，**不会覆盖旧包名的版本**，旧版本的数据不自动继承；如需保留旧版可先不卸载旧应用。正式包使用专用发布密钥，与之前测试用 debug 包签名不同，**若已装过 debug 测试包，请先卸载对应 debug 应用（会清除其中的测试数据）再安装正式包**，否则会提示签名不一致/无法安装。最终 1.0.2 与 1.0.0 / 1.0.1 正式版使用同一发布密钥与包名，可直接覆盖升级并保留数据。如本机装过开发过程中误标的临时高版本 1.0.3（34）或 1.0.4（35），需先卸载测试包再安装 1.0.2（33）（Android 不允许降级 versionCode）。
 
 ---
 
@@ -32,25 +32,98 @@
 - **原生多帧播放**：先以文件魔数轻量识别动画格式——WebP 的 `VP8X` 动画标志位、`ANIM` / `ANMF` 块，GIF87a/89a，APNG 的 `acTL` 块；再交给 Android 原生 `ImageDecoder` 解码为 `AnimatedImageDrawable`，进入页面后**静默自动无限循环播放**，只播放当前活动页，切换或离开页面时自动停止并释放。
 - **跟手翻页也不黑屏**：为动画页单独维护最多 4 项的 `animatedCache` 与 ≤960px 的静态首帧 `previewBitmap`；双向跟手、跨轴拖动、过渡动画及 Pager 重建时，用静态首帧做轻量预览/衔接，提交后直接复用已解码动画，避免黑屏闪烁，也避免两个视图争抢同一个 `AnimatedImageDrawable` 的播放回调。
 - **大动图也控制内存**：动画页解码最长边限制为 **≤1600px**，静态页按视口自适应下采样；书架封面与底部缩略图对动图只取静态首帧，因此书库浏览依然轻快。平台无法按动画解码时自动回退为静态首帧，不崩溃。
-- **全链路可用**：本地文件与 SMB 2/3 局域网书源共用同一套页面解码流程；ZIP/CBZ 中混合静态页与动态 WebP 页可以按页正常阅读。
+- **全链路可用**：本地文件与 SMB 2/3 局域网书源共用同一套页面解码流程；支持的归档/散图目录中混合静态页与动态 WebP 页都可以按页正常阅读。
 - **有测试兜底**：`ArchiveLogicTest` 覆盖动态 WebP（`VP8X` 动画标志、`ANIM`/`ANMF`）、GIF、APNG 的识别，以及静态 WebP（含 alpha 标志但无动画块）不会被误判为动画。
 
-### 2. 完整的漫画阅读体验
+### 2. 散图目录即漫画 —— 不打包也能直接看
+
+- **自动聚合**：浏览本地文件夹或 SMB 2/3 目录时，当前目录下直属的散装图片会按自然顺序（`1.jpg < 2.jpg < 10.jpg`，忽略隐藏文件 / `Thumbs.db` / `desktop.ini`）自动聚合成一张虚拟漫画卡片，标题为「目录名（散图）」，副标题显示「本目录散图 · N 张」，与同一目录里的 ZIP/CBZ 漫画并列展示。
+- **免转换、免移动**：不需要先把图片重新打成 ZIP，也不复制文件；点击「（散图）」卡片直接进入现有阅读器，图片列表按需读取。
+- **复用完整阅读能力**：散图漫画支持单页/双页/双页带封面/连续滚动、双向跟手翻页、各类过渡动画、自动翻页、阅读进度、收藏/历史、缩略图条、自定义封面，以及原生动态 WebP / GIF / APNG 播放。
+- **纯散图文件夹也有封面**：当目录/子目录里没有 ZIP/CBZ 时，自动取其中一张散图作为文件夹卡片封面。
+- **可直接下载为 ZIP**：多选或直接下载「（散图）」漫画时，会按当前自然页序打包成标准 `.zip` 保存到下载目录，之后可作为普通离线漫画阅读。
+- **本地与 SMB 双支持**：本地 SAF 目录使用 `DocumentFile`，SMB 目录通过单条 SMB 2/3 会话读取图片；首次打开只列目录，不预下载全部图片。
+- **当前范围**：只聚合「当前目录直属」的图片，不递归合并子目录（子目录仍各自作为文件夹逐层浏览）；全局搜索索引仍只覆盖 ZIP/CBZ 档案（进入目录后的页内搜索可以筛出「（散图）」条目）。
+
+### 3. 多种漫画压缩格式：RAR/CBR、7z/CB7、TAR/CBT（新增）
+
+- **不再局限于 ZIP/CBZ**：本地文件、本地文件夹与 SMB 2/3 书源均支持 `.zip/.cbz`、`.rar/.cbr`、`.7z/.cb7`、`.tar/.cbt`；既支持按扩展名扫描，也会按文件头魔数识别（例如扩展名与真实格式不一致时仍能正确打开）。
+- **RAR4 与 RAR5 都支持**：`.cbr` 与 `.rar` 统一由 7-Zip 引擎解析，RAR4（旧式 CBR 常见）与 RAR5 均可阅读；`.7z/.cb7`、`.tar/.cbt` 同理。
+- **接入完整阅读链路**：上述归档中的图片条目按自然顺序作为页面，封面取第一页、记录总页数；直接打开即可使用单/双页、连续滚动、双向跟手翻页、自动翻页、过渡动画、缩略图条、阅读进度、收藏/历史/搜索索引与下载；归档内的动态 WebP / GIF / APNG 同样原生播放。
+- **本地与 SMB 两种读取方式**：本地新格式归档首次打开时按需复制到本地缓存后由 7-Zip 引擎按页读取；SMB 上的 RAR/7z/TAR 通过自定义的随机访问 `SmbSevenZipArchiveSource`（`IInStream` 直接走 SMB 随机读）按需读取，不必整包下载。SMB 上的 ZIP/CBZ 继续使用原有远程中央目录随机读取。
+- **固实归档优化**：默认 7z/CB7 通常是固实（solid）压缩块，随机页必须从头顺序解压。检测到 solid 时首次取页会启动一次后台顺序解压，把每一页实时写入页缓存；当前页、相邻页预载与缩略图共享同一结果，不再各自从归档头重复解压/重复占用 SMB 带宽。首次打开固实 CB7 时仍需等待顺序解压到目标页（之后顺序完成其余页缓存），之后随机跳页与缩略图命中缓存即快；非固实 RAR/CBR/TAR 保持按页直接读取。
+- **当前限制**：不支持分卷归档（如 `part1.rar`/`.z01` 等）；不支持带密码/加密的 RAR/7z 与 AES ZIP；暂不支持 `tar.gz/.tgz`（CBT 为未压缩 tar）；固实（solid）RAR/7z 首次打开/首次访问未缓存页时必须顺序解压（有进度缓存后随机跳页才快）；页面图片支持范围与压缩包内相同（jpg/jpeg/png/webp/bmp/gif/apng/avif/heif/heic，后三种取决于系统解码器）。
+
+### 4. 完整的漫画阅读体验
 
 - 单页、双页、双页带封面、横向/纵向连续滚动；本地 + SMB 2/3 书库。
 - 双向/点击/滑动翻页，滑动、淡入淡出、立方体、翻转、缩放等多种过渡动画；跨轴跟手且首末页边界自然回弹。
 - 内置自动翻页与多套模板（点击/滑动、起止点位、间隔），无需依赖外部连点器。
 - 后台下载、离线已下载、收藏/历史、多选批量下载与删除、自定义封面、缩略图进度条。
 
-### 3. 局域网 SMB 书源与连接记忆
+### 5. 局域网 SMB 书源与连接记忆
 
 - 直接浏览 SMB 2/3 共享中的 ZIP/CBZ，不复制整本到本地；大页支持并行分段读取与页面缓存。
 - **首次成功导入后记住 SMB 连接信息**（服务器地址、端口、共享名、用户名、密码），下次导入自动回填；共享内目录/路径**不保存、不回填**。安装包默认不含任何 IP、账号、密码或路径。
 
-### 4. 「夜读琉璃」品牌与夜景阅读
+### 6. 「夜读琉璃」品牌与夜景阅读
 
 - 应用名 **萤页 YingYe** 取自「萤火落页，暗处暖光伴读」；启动图标为深靛夜色中的磨砂玻璃书页与发光琥珀书签，支持 Android 13+ 单色主题图标。
 - 暖纸/深墨阅读主题、四向点击、缩放、快捷工具栏与可定制的自动翻页节奏，照顾长时间夜间阅读。
+
+---
+
+## ★ 1.0.2（当前未提交批次）：多格式归档、散图目录、稳定性与固实 CB7 性能修复
+
+> 按项目规则，上次 Git 提交 `abe3443`（1.0.1）之后的所有本地改动合并为一个版本 **1.0.2（versionCode 33）**；下方的 1.0.3/1.0.4 仅是开发过程中误标的本地临时版本，已统一归并为 1.0.2。
+
+### 新增一：RAR/CBR、7z/CB7、TAR/CBT 漫画归档支持（本地 + SMB）
+
+- **新增归档引擎**：引入 `com.sorrowblue.sevenzipjbinding:7-Zip-JBinding-4Android:16.02-2.03`（LGPL-2.1，包含 arm64-v8a / armeabi-v7a / x86 / x86_64 原生库）。APK 由约 50.4MB 增至约 60.6MB；`zipalign -P 16` 校验通过。
+- **格式识别（`data/Archives.kt`）**：`ComicNames.isComicArchiveName` 支持 `.zip/.cbz/.rar/.cbr/.7z/.cb7/.tar/.cbt`；新增 `isZipArchiveName` 与 `ComicArchiveFormats.detect(file)`（ZIP/RAR4/RAR5/7z/TAR 魔数探测，失败回退扩展名），并有纯 JVM 单测。RAR4 与 RAR5 都支持；不支持分卷、加密归档、`tar.gz/.tgz`。
+- **本地新格式（`data/SevenZipArchiveSource.kt`）**：7-Zip 引擎打开 RAR/RAR5/7z/TAR，列出图片条目并按自然顺序排序；`openEntry` 按页解压（非固实时 `extractSlow`），固实时走页缓存（见下）。本地 ZIP 仍走原 `ZipArchiveSource`；本地新格式首次打开/封面会整本复制到 `local_books` 缓存后解析。
+- **SMB 新格式（`data/SmbSevenZipArchiveSource.kt`）**：实现 `SmbSevenZipInStream : IInStream`，通过 SMBJ 会话按需 `seek/read` 远程归档并由 7-Zip 引擎只取所需数据；封面、页数、搜索索引、下载路径均已接入。
+- **界面提示**：本地/多选导入、空书库/空目录、阅读器远程打开提示等更新为支持格式说明。
+- **真实测试归档（已保留于 `E:\插画-pixiv\1-test\`，源文件夹与归档均未删除）**：
+  - `CBR.cbr`：RAR4（WinRAR 6.24 `Rar.exe -ma4 -m1`），278,142,519 字节；
+  - `RAR.rar`：RAR5（WinRAR 7.30 `-ma5 -m1`），279,070,682 字节；
+  - `CB7.cb7`：7z（`7z a -t7z -mx=1`，默认固实），279,229,661 字节；
+  - `CBT.cbt`：未压缩 TAR（`tar --format=ustar`），282,337,280 字节；
+  - 四者均由源文件夹 `(AI's Neko) Aether x Chiori [AI Generated]`（104 张 JPG，约 282MB）生成，归档内含该文件夹及 104 张图片。
+
+### 修复二：7-Zip 原生归档在缩略图后台解码时被并发关闭导致闪退
+
+- **用户反馈（`temp/error.txt`）**：Xiaomi Pad（Android 16）原生 abort：`FORTIFY: pthread_mutex_lock called on a destroyed mutex`。堆栈为 `SmbSevenZipArchiveSource.openEntry → InArchiveImpl.extractSlow → RAR5 解码 → CPPToJavaProgress::SetCompleted → JBindingSession::beginCallback → pthread_mutex_lock`，上层调用者是 `PageDecoder.decodeThumbnail`（缩略图条 `PageThumbnail` 协程）。
+- **根因**：阅读器缩略图条在 `Dispatchers.IO` 上执行原生解压时，退出/销毁阅读器触发 `onDispose { archive?.close() }`；`openEntry` 有 `ioLock`，但 `close()` 未取得同一把锁，原生会话被并发销毁，后续进度回调访问已销毁 mutex 导致进程 abort。
+- **修复**：`SmbSevenZipArchiveSource` 与 `SevenZipArchiveSource` 的 `openEntry`/`close` 共用 `synchronized(ioLock)`，关闭会等待当前原生调用结束，`closed` 在同一锁内检查/设置且重复关闭幂等；`ReaderScreen` 的 `onDispose` 改为后台守护线程 `reader-archive-close` 执行 `close()`，不阻塞主线程。
+- 影响范围：本地/SMB 的 RAR、CBR、7z、CB7、TAR、CBT；ZIP/CBZ 与散图目录不使用该原生会话。
+
+### 修复三（性能）：固实 CB7（7z）随机跳页久等、网速打满、缩略图加载极慢
+
+- **现象**：浏览 SMB 上测试 `CB7.cb7` 时点击滑块跳到随机页，平板网速持续约 16MB/s，当前页长时间黑屏转圈；当前页出现后缩略图仍很慢；其他格式正常。
+- **根因**：桌面探测确认 `CB7.cb7` 的 `PropID.SOLID = true`（默认 7z 为固实归档；测试 `RAR.rar`/`CBR.cbr` 为非固实，`CBT` 为 TAR 无 solid）。固实归档内部任意一页都必须从压缩块开头顺序解压；原实现对每次 `openEntry` 调 `extractSlow(index)`，于是当前页、相邻页后台预载、每个缩略图都各自从归档头重新读取并解压，且被 `ioLock` 串行排成一长队 → 同一段数据被反复下载/解压、带宽打满、页面与缩略图越等越久；非固实 RAR/CBT 可直接定位条目，所以不受影响。
+- **修复（`data/SolidArchivePageCache.kt` + 两个 7-Zip 归档源）**：
+  - 检测到 `archiveSolid == true` 且阅读时提供页缓存目录，`openEntry` 不再各页调用 `extractSlow`；首次取页只启动一个后台线程，调用一次 `archive.extract(全部缺失页索引, false, callback)` 顺序解压。
+  - 回调每解完一页立即把完整字节写入独立缓存文件（先写唯一 `.part` 再改名）；当前页读取、相邻页预载、所有缩略图都等待/读取同一份页缓存，不再重复从归档头解压；每完成一页唤醒等待者，目标页一就绪立即可显示，其余页继续在后台顺序完成缓存。
+  - 缓存位置：SMB 固实归档写入 `smb_pages`，本地固实归档写入 `local_books`，文件名为 `sha1("solid:<comicId>:<size或本地归档长度>")_<page>.bin`，参与既有缓存容量统计、LRU 裁剪与「清理缓存」；再次打开同一本已完整缓存的固实 CB7 时随机跳页/缩略图直接命中本地磁盘缓存，零网络读取。
+  - 非固实 RAR/CBR/TAR 仍走原有 `extractSlow` 按页直接读取，无额外解压/磁盘缓存开销。封面/页数统计仍只读取所需第一页或目录，不触发整本提取。
+  - 边界处理：快速重新进入同一本归档时新旧解压任务使用各自唯一 `.part` 且不覆盖已完成缓存；损坏缓存会被删除重建；关闭时 `markClosing()` 先唤醒等待者，再等待正在运行的 `archive.extract` 结束后关闭原生会话，避免前面已修复的并发 close 闪退。
+- **固实归档的固有限制**：首次打开或首次访问尚未缓存的页时，7-Zip 必须先顺序解压到该页（CB7 首次会有一次顺序读取/解压等待；页面按顺序陆续产生缓存）；完整缓存后随机跳转与缩略图才即时。100% 消除首次顺序等待需要非固实重打包，不能在固实归档上实现。
+
+### 新增四：散图目录当作漫画阅读（本地 + SMB）
+
+- 进入任一本地/SMB 目录时，当前目录直属的散装图片（jpg/jpeg/png/webp/bmp/gif/apng/avif/heif/heic）按自然顺序聚合成「目录名（散图）」虚拟漫画卡片（副标题「本目录散图 · N 张」），与压缩包并列展示；纯散图文件夹也会用首张散图作文件夹封面。
+- 新增 `data/ImageFolderArchiveSource.kt`（本地 SAF 与 SMB 两个归档源）；`ComicRef` 新增 `COMIC_KIND_LOOSE` 与 `looseDir` 并持久化到历史/收藏/下载记录。散图漫画复用现有阅读器：单/双页、连续滚动、双向跟手、过渡动画、自动翻页、进度、收藏/历史、缩略图条、动态 WebP/GIF/APNG 全部可用。
+- 下载「（散图）」漫画时按自然页序流式打包为 `.zip`；只聚合当前目录直属图片，不递归合并子目录；全站搜索索引仍只覆盖归档文件（目录内搜索可筛出散图条目）。
+
+### 1.0.2 验证
+
+- `clean testDebugUnitTest assembleRelease` 成功无警告（仅提示第三方 `lib7-Zip-JBinding.so` 原样打包）；常规单测 **30/30 通过**。
+- **真实归档桌面校验**（桌面版 7-Zip-JBinding 16.02-2.01）：
+  - `ArchiveVerify`：CBR=Rar（RAR4）、RAR=Rar5、CB7=7z、CBT=tar；各 **104 页**，自然排序首张 `001__1.jpg`/次张 `002__2.jpg`/末张 `104__104.jpg` 正确；每本抽测第 1、52、104 页与源 JPG 逐字节一致（`ALL_ARCHIVES_VERIFIED_OK`）。
+  - `SolidExtractProbe`（针对固实缓存方案）：`CB7.cb7` 的 `archiveSolid=true`、`selected=104`、一次 `extract` 触发 `callbacks=104` 且索引升序、`pagesExtracted=104`、全部页与源 JPG 逐字节一致（`ALL_SOLID_PAGES_MATCH=true`，桌面单次提取约 10.2 秒）。
+- `aapt2`：`com.yingye.comics` / versionCode **33** / versionName **1.0.2** / 应用名「萤页」/无 `android:debuggable`；`apksigner` v2 通过（证书 SHA-256 同前）；`zipalign -c -P 16 4` 通过；APK 内含 4 个 ABI 的 `lib7-Zip-JBinding.so`；APK 大小 **60,551,059 字节**、SHA-256 见顶部表格。
+- **未在 Android 真机/模拟器验证**：当前无 ADB 设备/模拟器；以上为 Android 编译、JVM 单测、真实归档桌面 7-Zip 引擎校验及代码级验证。请在 Pad 上覆盖安装最终 1.0.2 后测试：① SMB/本地 CB7 打开后滑块直接跳到随机页：首次应只有一次顺序读取/解压，当前页尽早出现且缩略图/相邻页共享缓存、不再反复打满带宽；再次打开/再次跳页应直接命中磁盘缓存；② 验证 CBR/CB7/CBT/RAR 各 104 页、翻页/封面/进度/动态图正常；③ 打开归档唤出缩略图条并快速返回退出，确认不再闪退；④ 回归散图目录、ZIP/CBZ、无动画点击不闪黑、滑块/缩略图跳页即时响应。
 
 ---
 

@@ -32,10 +32,72 @@ object ComicNames {
         return base.substringAfterLast('.', "").lowercase() in setOf("webp", "gif", "apng")
     }
 
-    /** 首发仅支持 ZIP / CBZ。 */
+    /**
+     * 当前支持的漫画归档扩展名（大小写不敏感）：
+     *  - ZIP / CBZ
+     *  - RAR / CBR（RAR4 与 RAR5 压缩包均支持，不支持分卷）
+     *  - 7z / CB7
+     *  - TAR / CBT（未压缩 tar，不支持分卷；暂不支持 tar.gz/tgz）
+     */
     fun isComicArchiveName(name: String): Boolean {
-        val ext = name.substringAfterLast('.', "").lowercase()
-        return ext == "zip" || ext == "cbz"
+        return ComicArchiveFormats.kindByName(name) != null
+    }
+
+    /** 是否应使用现有的远程随机访问 ZIP 读取路径（其它归档格式在 SMB 上先缓存为本地文件再解析）。 */
+    fun isZipArchiveName(name: String): Boolean = ComicArchiveFormats.kindByName(name) == ComicArchiveKind.ZIP
+}
+
+/** 归档容器类型（用于按魔数选择本地读取实现；RAR4/RAR5 都由 7-Zip 引擎自动识别）。 */
+enum class ComicArchiveKind { ZIP, RAR, SEVEN_ZIP, TAR }
+
+/**
+ * 归档格式识别：
+ *  - kindByName：仅按文件名扩展名判断（目录扫描/列表展示用）；
+ *  - detect：按文件头魔数判断（本地打开/封面用，扩展名与实际格式不符时也能正确识别）。
+ */
+object ComicArchiveFormats {
+
+    fun kindByName(name: String): ComicArchiveKind? {
+        val lower = name.lowercase()
+        return when {
+            lower.endsWith(".tar") || lower.endsWith(".cbt") -> ComicArchiveKind.TAR
+            lower.endsWith(".zip") || lower.endsWith(".cbz") -> ComicArchiveKind.ZIP
+            lower.endsWith(".rar") || lower.endsWith(".cbr") -> ComicArchiveKind.RAR
+            lower.endsWith(".7z") || lower.endsWith(".cb7") -> ComicArchiveKind.SEVEN_ZIP
+            else -> null
+        }
+    }
+
+    /** 按文件头魔数探测归档容器；无法识别时回退扩展名，仍未知则返回 null。 */
+    fun detect(file: File): ComicArchiveKind? {
+        val header = ByteArray(512)
+        var read = 0
+        try {
+            file.inputStream().use { input ->
+                while (read < header.size) {
+                    val n = input.read(header, read, header.size - read)
+                    if (n <= 0) break
+                    read += n
+                }
+            }
+        } catch (_: Throwable) {
+            // 读取失败时退回扩展名
+        }
+        fun at(index: Int): Int = if (index in 0 until read) header[index].toInt() and 0xFF else -1
+        fun startsWith(vararg bytes: Int): Boolean = bytes.indices.all { at(it) == bytes[it] }
+        return when {
+            // ZIP: local file header / empty archive / spanned
+            startsWith(0x50, 0x4B, 0x03, 0x04) || startsWith(0x50, 0x4B, 0x05, 0x06) ||
+                startsWith(0x50, 0x4B, 0x07, 0x08) -> ComicArchiveKind.ZIP
+            // RAR4: "Rar!\x1A\x07\x00" / RAR5: "Rar!\x1A\x07\x01\x00"
+            startsWith(0x52, 0x61, 0x72, 0x21, 0x1A, 0x07) -> ComicArchiveKind.RAR
+            // 7z: "7z\xBC\xAF\x27\x1C"
+            startsWith(0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C) -> ComicArchiveKind.SEVEN_ZIP
+            // POSIX/GNU tar: 512 字节头中 offset 257 处 "ustar"
+            read >= 263 && at(257) == 'u'.code && at(258) == 's'.code && at(259) == 't'.code &&
+                at(260) == 'a'.code && at(261) == 'r'.code -> ComicArchiveKind.TAR
+            else -> kindByName(file.name)
+        }
     }
 }
 

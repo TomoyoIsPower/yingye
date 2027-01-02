@@ -29,6 +29,11 @@ const val KIND_LOCAL_FILES = "LOCAL_FILES"
 const val KIND_SMB = "SMB"
 const val COMIC_KIND_DOC = "DOC"
 const val COMIC_KIND_SMB = "SMB"
+/** 散图目录虚拟漫画：目录内直属图片按自然顺序作为页面。 */
+const val COMIC_KIND_LOOSE = "LOOSE"
+
+/** 封面探测中间结果：含直属散图的目录（rel 为相对路径或 SMB 完整目录路径）。 */
+private data class LooseImageDir(val rel: String, val count: Int, val size: Long)
 
 /** 多选导入的一个本地文件（持久化 content URI）。 */
 data class LocalFileEntry(val uri: String, val name: String, val size: Long = 0L, val modifiedAt: Long = 0L)
@@ -36,7 +41,7 @@ data class LocalFileEntry(val uri: String, val name: String, val size: Long = 0L
 /**
  * 书架的一级条目：一个「导入的目录 / 书源」。
  *  - LOCAL_TREE：SAF 文件夹（零拷贝，保存 tree URI；内部按需浏览/读取）
- *  - LOCAL_FILES：多选 ZIP/CBZ 形成的虚拟目录（包含所选文件 URI）
+ *  - LOCAL_FILES：多选漫画压缩包（ZIP/CBZ、RAR/CBR、7z/CB7、TAR/CBT）形成的虚拟目录（包含所选文件 URI）
  *  - SMB：SMB 2/3 目录（保存 host/port/share/dir/用户名/密码；默认共享 E）
  */
 data class LibraryDirectory(
@@ -61,13 +66,16 @@ data class ComicRef(
     val id: String,
     val directoryId: String,
     val title: String,
-    val kind: String, // COMIC_KIND_DOC | COMIC_KIND_SMB
+    val kind: String, // COMIC_KIND_DOC | COMIC_KIND_SMB | COMIC_KIND_LOOSE
     val uri: String? = null,
     val remotePath: String? = null,
     val size: Long = 0L,
     val subtitle: String? = null,
+    /** 散图目录相对路径：本地为相对 SAF tree 根的 '/' 子路径；SMB 为相对导入根的子路径（仅展示/回溯用，实际读取用 remotePath）。 */
+    val looseDir: String? = null,
 ) {
-    val isSmb: Boolean get() = kind == COMIC_KIND_SMB
+    val isSmb: Boolean get() = kind == COMIC_KIND_SMB || (kind == COMIC_KIND_LOOSE && remotePath != null)
+    val isLoose: Boolean get() = kind == COMIC_KIND_LOOSE
 }
 
 /** 目录内容的一行：子文件夹或漫画。modifiedAt 来自源文件/文件夹本身的修改时间（Windows 资源管理器口径）。 */
@@ -318,7 +326,7 @@ class LibraryRepository(private val context: Context) {
         }
     }
 
-    /** 多选 ZIP/CBZ 文件：只保存 URI 引用与文件名，不复制文件，瞬间成为一张虚拟目录卡片。 */
+    /** 多选漫画压缩包（ZIP/CBZ、RAR/CBR、7z/CB7、TAR/CBT）：只保存 URI 引用与文件名，不复制文件，瞬间成为一张虚拟目录卡片。 */
     suspend fun addLocalFilesDirectory(uris: List<Uri>): Result<LibraryDirectory> = withContext(Dispatchers.IO) {
         runCatching {
             val files = ArrayList<LocalFileEntry>()
@@ -333,7 +341,7 @@ class LibraryRepository(private val context: Context) {
                 val modified = queryModified(u)
                 files.add(LocalFileEntry(uri = u.toString(), name = name, size = size, modifiedAt = modified))
             }
-            if (files.isEmpty()) error("没有选择有效的 ZIP / CBZ 文件")
+            if (files.isEmpty()) error("没有选择有效的漫画压缩包（ZIP/CBZ、RAR/CBR、7z/CB7、TAR/CBT）")
             val name = if (files.size == 1) {
                 files[0].name.substringBeforeLast('.').ifBlank { files[0].name }
             } else {
@@ -438,6 +446,7 @@ class LibraryRepository(private val context: Context) {
                     }
                     val children = cur.listFiles()
                     val entries = ArrayList<DirEntry>()
+                    val looseImages = ArrayList<DocumentFile>()
                     for (child in children) {
                         val nm = child.name ?: continue
                         if (nm.startsWith(".") || nm.equals("__MACOSX", ignoreCase = true)) continue
@@ -459,7 +468,28 @@ class LibraryRepository(private val context: Context) {
                                     modifiedAt = child.lastModified(),
                                 )
                             )
+                        } else if (child.isFile && ComicNames.isImageEntry(nm)) {
+                            looseImages.add(child)
                         }
+                    }
+                    if (looseImages.isNotEmpty()) {
+                        // 当前目录直属的散装图片聚合为一本虚拟漫画，与 ZIP/CBZ 并列展示；子目录仍各自单独浏览
+                        val folderTitle = (if (subPath.isEmpty()) dir.name else subPath.substringAfterLast('/')) + "（散图）"
+                        entries.add(
+                            DirEntry.Comic(
+                                ref = ComicRef(
+                                    id = "${dir.id}:loose:doc:$subPath",
+                                    directoryId = dir.id,
+                                    title = folderTitle,
+                                    kind = COMIC_KIND_LOOSE,
+                                    uri = dir.treeUri,
+                                    size = looseImages.sumOf { it.length().coerceAtLeast(0L) },
+                                    subtitle = "本目录散图 · ${looseImages.size} 张",
+                                    looseDir = subPath,
+                                ),
+                                modifiedAt = looseImages.maxOfOrNull { it.lastModified() } ?: 0L,
+                            )
+                        )
                     }
                     // 排序由界面按用户偏好（名称/修改时间/大小）完成
                     entries
@@ -475,12 +505,16 @@ class LibraryRepository(private val context: Context) {
                         rel.isEmpty() -> base
                         else -> "$base\\$rel"
                     }
-                    val items = SmbBrowser.list(cfg, target)
-                    items.map { item ->
-                        if (item.isDirectory) {
-                            DirEntry.Folder(item.name, if (subPath.isEmpty()) item.name else "$subPath/${item.name}", item.modifiedAt)
-                        } else {
-                            DirEntry.Comic(
+                    val items = SmbBrowser.list(cfg, target, includeImages = true)
+                    val entries = ArrayList<DirEntry>()
+                    val looseImages = ArrayList<SmbItem>()
+                    for (item in items) {
+                        when {
+                            item.isDirectory -> entries.add(
+                                DirEntry.Folder(item.name, if (subPath.isEmpty()) item.name else "$subPath/${item.name}", item.modifiedAt)
+                            )
+                            item.isComicArchive -> entries.add(
+                                DirEntry.Comic(
                                 ref = ComicRef(
                                     id = "${dir.id}:smb:${item.path}",
                                     directoryId = dir.id,
@@ -492,8 +526,30 @@ class LibraryRepository(private val context: Context) {
                                 ),
                                 modifiedAt = item.modifiedAt,
                             )
+                            )
+                            item.isImage -> looseImages.add(item)
                         }
                     }
+                    if (looseImages.isNotEmpty()) {
+                        // SMB 当前目录直属散装图片聚合为一本虚拟漫画，例如「hr555（散图）· 本目录散图 · N 张」
+                        val folderTitle = (if (subPath.isEmpty()) dir.name else subPath.substringAfterLast('/')) + "（散图）"
+                        entries.add(
+                            DirEntry.Comic(
+                                ref = ComicRef(
+                                    id = "${dir.id}:loose:smb:$target",
+                                    directoryId = dir.id,
+                                    title = folderTitle,
+                                    kind = COMIC_KIND_LOOSE,
+                                    remotePath = target,
+                                    size = looseImages.sumOf { it.size.coerceAtLeast(0L) },
+                                    subtitle = "本目录散图 · ${looseImages.size} 张",
+                                    looseDir = subPath,
+                                ),
+                                modifiedAt = looseImages.maxOfOrNull { it.modifiedAt } ?: 0L,
+                            )
+                        )
+                    }
+                    entries
                 }
 
                 else -> error("未知的目录类型：${dir.kind}")
@@ -503,51 +559,98 @@ class LibraryRepository(private val context: Context) {
 
     // ---------------- 打开归档 ----------------
 
+    /** 打开散图目录归档（本地 SAF 或 SMB 目录）：仅列目录、不预下载图片，页面按需读取。 */
+    private fun openLooseArchiveSync(comic: ComicRef): ArchiveSource {
+        val remoteDir = comic.remotePath
+        if (remoteDir != null) {
+            val dir = loadDirectories().firstOrNull { it.id == comic.directoryId }
+                ?: error("找不到该 SMB 书源（可能已被移除）")
+            return SmbImageFolderArchiveSource(smbConfigFor(dir), remoteDir)
+        }
+        val uri = Uri.parse(comic.uri ?: error("散图目录 URI 缺失"))
+        return LocalImageFolderArchiveSource(context, uri, comic.looseDir.orEmpty())
+    }
+
+    /** 按实际文件魔数打开本地归档：ZIP/CBZ 用原有随机访问，RAR/CBR、7z/CB7、TAR/CBT 用 7-Zip 引擎。 */
+    private fun openLocalArchiveSource(file: File, pageCacheDir: File? = null, cacheKey: String = ""): ArchiveSource {
+        return when (ComicArchiveFormats.detect(file) ?: error("无法识别的压缩格式（支持 ZIP/CBZ、RAR/CBR、7z/CB7、TAR/CBT）")) {
+            ComicArchiveKind.ZIP -> ZipArchiveSource(file)
+            ComicArchiveKind.RAR, ComicArchiveKind.SEVEN_ZIP, ComicArchiveKind.TAR -> SevenZipArchiveSource(file, pageCacheDir, cacheKey)
+        }
+    }
+
+    /** 本地 SAF 文档首次打开时整本复制到私有缓存（仅这一本、仅一次）；后续打开复用。 */
+    private fun ensureLocalArchiveCacheFile(comic: ComicRef): File {
+        val uri = Uri.parse(comic.uri ?: error("文件 URI 缺失"))
+        val cacheDir = File(context.cacheDir, "local_books").apply { mkdirs() }
+        // 沿用旧缓存文件名（.zip 后缀仅作缓存名；实际格式由文件魔数识别，兼容旧版已缓存的 ZIP）
+        val cacheFile = File(cacheDir, sha1Hex(comic.uri ?: comic.id) + ".zip")
+        val needCopy = !cacheFile.exists() || cacheFile.length() <= 0L
+        if (needCopy) {
+            val tmp = File(cacheDir, cacheFile.name + ".part")
+            try {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    tmp.outputStream().use { out -> input.copyTo(out, DEFAULT_BUFFER_SIZE) }
+                } ?: error("无法读取文件（URI 权限可能已失效）")
+                if (!tmp.renameTo(cacheFile)) {
+                    tmp.copyTo(cacheFile, overwrite = true)
+                    tmp.delete()
+                }
+            } catch (t: Throwable) {
+                runCatching { tmp.delete() }
+                throw t
+            }
+        } else {
+            // 命中本地副本缓存：刷新访问时间，供自动清理按「最久未使用」淘汰
+            runCatching { cacheFile.setLastModified(System.currentTimeMillis()) }
+        }
+        return cacheFile
+    }
+
     /**
      * 打开一本漫画的归档源：
-     *  - 本地文档：首次按需复制该文件到私有缓存（仅这一本、仅一次），之后 ZipArchiveSource 直接读取；
-     *  - SMB：SmbZipArchiveSource 远程读取中央目录 + 按页随机读取，不整包下载。
+     *  - 散图目录（LOOSE）：本地 DocumentFile / SMB 目录列表作为页面，按需读取每张图片；
+     *  - 本地文档：首次按需复制该文件到私有缓存（仅这一本、仅一次），按格式选择 ZIP 或 7-Zip 引擎按页读取；
+     *  - SMB ZIP/CBZ：SmbZipArchiveSource 远程读取中央目录 + 按页随机读取，不整包下载；
+     *  - SMB RAR/7z/TAR：SmbSevenZipArchiveSource 通过随机读取的 SMB IInStream 按需解压，不整包下载。
      */
     suspend fun openArchive(comic: ComicRef): ArchiveSource = withContext(Dispatchers.IO) {
         // 每次打开前按上限自动淘汰最久未使用的缓存，防止缓存无限膨胀
         runCatching { pruneCachesInternal() }
-        if (comic.kind == COMIC_KIND_SMB) {
+        if (comic.kind == COMIC_KIND_LOOSE) {
+            openLooseArchiveSync(comic)
+        } else if (comic.kind == COMIC_KIND_SMB) {
             val dir = loadDirectories().firstOrNull { it.id == comic.directoryId }
                 ?: error("找不到该 SMB 书源（可能已被移除）")
             val remotePath = comic.remotePath ?: error("远程路径缺失")
-            val pageDir = File(context.cacheDir, "smb_pages").apply { mkdirs() }
-            val key = sha1Hex(comic.id).take(24)
-            SmbZipArchiveSource(
-                config = smbConfigFor(dir),
-                remotePath = remotePath,
-                fileSize = comic.size,
-                pageCacheDir = pageDir,
-                bookKey = key,
-            )
-        } else {
-            val uri = Uri.parse(comic.uri ?: error("文件 URI 缺失"))
-            val cacheDir = File(context.cacheDir, "local_books").apply { mkdirs() }
-            val cacheFile = File(cacheDir, sha1Hex(comic.uri ?: comic.id) + ".zip")
-            val needCopy = !cacheFile.exists() || cacheFile.length() <= 0L
-            if (needCopy) {
-                val tmp = File(cacheDir, cacheFile.name + ".part")
-                try {
-                    context.contentResolver.openInputStream(uri)?.use { input ->
-                        tmp.outputStream().use { out -> input.copyTo(out, DEFAULT_BUFFER_SIZE) }
-                    } ?: error("无法读取文件（URI 权限可能已失效）")
-                    if (!tmp.renameTo(cacheFile)) {
-                        tmp.copyTo(cacheFile, overwrite = true)
-                        tmp.delete()
-                    }
-                } catch (t: Throwable) {
-                    runCatching { tmp.delete() }
-                    throw t
-                }
+            if (ComicNames.isZipArchiveName(remotePath.substringAfterLast('\\'))) {
+                val pageDir = File(context.cacheDir, "smb_pages").apply { mkdirs() }
+                val key = sha1Hex(comic.id).take(24)
+                SmbZipArchiveSource(
+                    config = smbConfigFor(dir),
+                    remotePath = remotePath,
+                    fileSize = comic.size,
+                    pageCacheDir = pageDir,
+                    bookKey = key,
+                )
             } else {
-                // 命中本地副本缓存：刷新访问时间，供自动清理按「最久未使用」淘汰
-                runCatching { cacheFile.setLastModified(System.currentTimeMillis()) }
+                val pageDir = File(context.cacheDir, "smb_pages").apply { mkdirs() }
+                SmbSevenZipArchiveSource(
+                    config = smbConfigFor(dir),
+                    remotePath = remotePath,
+                    fileSize = comic.size,
+                    pageCacheDir = pageDir,
+                    cacheKey = sha1Hex("solid:${comic.id}:${comic.size}").take(24),
+                )
             }
-            ZipArchiveSource(cacheFile)
+        } else {
+            val file = ensureLocalArchiveCacheFile(comic)
+            val pageDir = File(context.cacheDir, "local_books").apply { mkdirs() }
+            openLocalArchiveSource(
+                file = file,
+                pageCacheDir = pageDir,
+                cacheKey = sha1Hex("solid:${comic.id}:${file.length()}").take(24),
+            )
         }
     }
 
@@ -689,16 +792,58 @@ class LibraryRepository(private val context: Context) {
         prefs.edit().putInt("version", COVER_CACHE_VERSION).apply()
     }
 
+    /** 从本地归档文件（ZIP/RAR/7z/TAR）读取第一页作封面，并顺带记录总页数。 */
+    private fun decodeArchiveCover(file: File, comic: ComicRef, maxEdge: Int): Bitmap? {
+        val archive = openLocalArchiveSource(file)
+        try {
+            val pages = archive.pages()
+            if (pages.isEmpty()) return null
+            saveTotalPages(comic.id, pages.size)
+            val pick = pages.first()
+            val bytes = archive.openEntry(pick).use { it.readBytes() }
+            return PageDecoder.decodeCover(bytes, maxEdge)
+        } finally {
+            runCatching { archive.close() }
+        }
+    }
+
     /** 读取一本书的封面（内存/磁盘缓存 → 解码；阻塞，应在 IO 线程调用）。 */
     fun loadComicCoverBlocking(comic: ComicRef, maxEdge: Int = COVER_MAX_EDGE): Bitmap? {
         val key = "comic:${comic.id}"
         cachedCover(key)?.let { return it }
         val bitmap: Bitmap? = try {
-            if (comic.kind == COMIC_KIND_SMB) {
+            if (comic.kind == COMIC_KIND_LOOSE) {
+                // 散图漫画：读取第一张散图作封面，并顺带记录总页数（N 张）
+                val archive = openLooseArchiveSync(comic)
+                try {
+                    val pages = archive.pages()
+                    if (pages.isEmpty()) null else {
+                        saveTotalPages(comic.id, pages.size)
+                        val pick = pages.first()
+                        val bytes = archive.openEntry(pick).use { it.readBytes() }
+                        PageDecoder.decodeCover(bytes, maxEdge)
+                    }
+                } finally {
+                    runCatching { archive.close() }
+                }
+            } else if (comic.kind == COMIC_KIND_SMB) {
                 val dir = loadDirectories().firstOrNull { it.id == comic.directoryId }
                 val remotePath = comic.remotePath
                 if (dir == null || remotePath == null) {
                     null
+                } else if (!ComicNames.isZipArchiveName(remotePath.substringAfterLast('\\'))) {
+                    // SMB 上的 RAR/7z/TAR：7-Zip 引擎经 SMB 随机读取仅取所需的封面数据，不整包下载
+                    val archive = SmbSevenZipArchiveSource(smbConfigFor(dir), remotePath, comic.size)
+                    try {
+                        val pages = archive.pages()
+                        if (pages.isEmpty()) null else {
+                            saveTotalPages(comic.id, pages.size)
+                            val bytes = archive.openEntry(pages.first()).use { it.readBytes() }
+                            PageDecoder.decodeCover(bytes, maxEdge)
+                        }
+                    } finally {
+                        runCatching { archive.close() }
+                    }
                 } else {
                     val pageDir = File(context.cacheDir, "smb_pages").apply { mkdirs() }
                     val archive = SmbZipArchiveSource(
@@ -730,10 +875,18 @@ class LibraryRepository(private val context: Context) {
                     null
                 } else {
                     val uri = Uri.parse(uriStr)
-                    val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
-                        PageDecoder.readFirstImageBytes(input)
+                    val displayName = comic.subtitle?.takeIf { it.isNotBlank() } ?: queryDisplayName(uri)
+                    val kind = displayName?.let { ComicArchiveFormats.kindByName(it) }
+                    if (kind == ComicArchiveKind.ZIP || kind == null) {
+                        // 本地 ZIP/CBZ 沿用轻量封面读取：不复制整本，从流中取第一张图片
+                        val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+                            PageDecoder.readFirstImageBytes(input)
+                        }
+                        if (bytes != null) PageDecoder.decodeCover(bytes, maxEdge) else null
+                    } else {
+                        // 本地 RAR/CBR、7z/CB7、TAR/CBT：需要随机访问，首次复制到本地漫画缓存后解析封面/页数
+                        decodeArchiveCover(ensureLocalArchiveCacheFile(comic), comic, maxEdge)
                     }
-                    if (bytes != null) PageDecoder.decodeCover(bytes, maxEdge) else null
                 }
             }
         } catch (t: Throwable) {
@@ -752,6 +905,17 @@ class LibraryRepository(private val context: Context) {
     suspend fun pageCountFor(comic: ComicRef): Int {
         val cached = getTotalPages(comic.id)
         if (cached > 0) return cached
+        if (comic.kind == COMIC_KIND_LOOSE) {
+            return withContext(Dispatchers.IO) {
+                runCatching {
+                    openLooseArchiveSync(comic).use { archive ->
+                        val n = archive.pages().size
+                        if (n > 0) saveTotalPages(comic.id, n)
+                        n
+                    }
+                }.getOrDefault(0)
+            }
+        }
         if (comic.kind != COMIC_KIND_SMB) return 0
         return smbCoverGate.withPermit {
             val again = getTotalPages(comic.id)
@@ -760,6 +924,12 @@ class LibraryRepository(private val context: Context) {
                 try {
                     val dir = loadDirectories().firstOrNull { it.id == comic.directoryId } ?: return@withContext 0
                     val remotePath = comic.remotePath ?: return@withContext 0
+                    if (!ComicNames.isZipArchiveName(remotePath.substringAfterLast('\\'))) {
+                        // SMB RAR/7z/TAR：7-Zip 引擎经 SMB 随机读取只解析归档目录，不下载页面数据
+                        val n = SmbSevenZipArchiveSource(smbConfigFor(dir), remotePath, comic.size).use { it.pages().size }
+                        if (n > 0) saveTotalPages(comic.id, n)
+                        return@withContext n
+                    }
                     val pageDir = File(context.cacheDir, "smb_pages").apply { mkdirs() }
                     val archive = SmbZipArchiveSource(
                         config = smbConfigFor(dir),
@@ -819,7 +989,7 @@ class LibraryRepository(private val context: Context) {
 
     /** 读取漫画封面：SMB 走并发门控（最多 3 个同时连接），本地直接读取。 */
     suspend fun loadComicCover(comic: ComicRef, maxEdge: Int = COVER_MAX_EDGE): Bitmap? {
-        return if (comic.kind == COMIC_KIND_SMB) {
+        return if (comic.isSmb) {
             smbCoverGate.withPermit { withContext(Dispatchers.IO) { loadComicCoverBlocking(comic, maxEdge) } }
         } else {
             withContext(Dispatchers.IO) { loadComicCoverBlocking(comic, maxEdge) }
@@ -862,7 +1032,8 @@ class LibraryRepository(private val context: Context) {
 
                 KIND_LOCAL_TREE -> {
                     val found = findLocalTreeCandidateIn(dir, "")
-                    found?.let { f ->
+                    if (found != null) {
+                        val f = found
                         val nm = f.name ?: "cover.zip"
                         ComicRef(
                             id = "${dir.id}:doc:${f.uri}",
@@ -872,7 +1043,7 @@ class LibraryRepository(private val context: Context) {
                             uri = f.uri.toString(),
                             size = f.length(),
                         )
-                    }
+                    } else findLocalLooseCandidateIn(dir, "")
                 }
 
                 KIND_SMB -> findSmbCandidate(dir, "")
@@ -898,7 +1069,8 @@ class LibraryRepository(private val context: Context) {
                 val candidate: ComicRef? = when (dir.kind) {
                     KIND_LOCAL_TREE -> {
                         val found = findLocalTreeCandidateIn(dir, subPath)
-                        found?.let { f ->
+                        if (found != null) {
+                            val f = found
                             val nm = f.name ?: "cover.zip"
                             ComicRef(
                                 id = "${dir.id}:doc:${f.uri}",
@@ -908,7 +1080,7 @@ class LibraryRepository(private val context: Context) {
                                 uri = f.uri.toString(),
                                 size = f.length(),
                             )
-                        }
+                        } else findLocalLooseCandidateIn(dir, subPath)
                     }
 
                     KIND_SMB -> findSmbCandidate(dir, subPath)
@@ -974,6 +1146,70 @@ class LibraryRepository(private val context: Context) {
         return archives[stableIndex("${dir.id}:$subPath", archives.size)]
     }
 
+    /**
+     * 在 SAF 目录树下寻找可用于封面的散图目录（优先当前目录，其次浅层子目录）。
+     * 仅当 findLocalTreeCandidateIn 没有找到任何 ZIP/CBZ 时作为回退调用，因此混有压缩包的目录仍优先显示压缩包封面。
+     */
+    private fun findLocalLooseCandidateIn(dir: LibraryDirectory, subPath: String): ComicRef? {
+        val treeUri = dir.treeUri ?: return null
+        val root: DocumentFile = try {
+            DocumentFile.fromTreeUri(context, Uri.parse(treeUri))
+        } catch (t: Throwable) {
+            null
+        } ?: return null
+        val norm = subPath.replace('\\', '/').trim('/')
+        var start: DocumentFile = root
+        if (norm.isNotEmpty()) {
+            for (seg in norm.split('/')) {
+                start = try {
+                    start.findFile(seg)
+                } catch (t: Throwable) {
+                    null
+                } ?: return null
+            }
+        }
+        val found = ArrayList<LooseImageDir>()
+        val queue = ArrayDeque<Pair<DocumentFile, String>>()
+        queue.add(start to norm)
+        var visited = 0
+        while (queue.isNotEmpty() && visited < 160 && found.size < 6) {
+            val (folder, rel) = queue.removeFirst()
+            visited++
+            val children = try {
+                folder.listFiles()
+            } catch (t: Throwable) {
+                continue
+            }
+            var count = 0
+            var size = 0L
+            for (c in children) {
+                val nm = c.name ?: continue
+                if (nm.startsWith(".") || nm.equals("__MACOSX", ignoreCase = true)) continue
+                when {
+                    c.isDirectory -> if (queue.size < 60) queue.add(c to (if (rel.isEmpty()) nm else "$rel/$nm"))
+                    c.isFile && ComicNames.isImageEntry(nm) -> {
+                        count++
+                        size += c.length().coerceAtLeast(0L)
+                    }
+                }
+            }
+            if (count > 0) found.add(LooseImageDir(rel, count, size))
+        }
+        if (found.isEmpty()) return null
+        val pick = found[stableIndex("${dir.id}:$subPath", found.size)]
+        val titleBase = if (pick.rel.isEmpty()) dir.name else pick.rel.substringAfterLast('/')
+        return ComicRef(
+            id = "${dir.id}:loose:doc:${pick.rel}",
+            directoryId = dir.id,
+            title = "$titleBase（散图）",
+            kind = COMIC_KIND_LOOSE,
+            uri = treeUri,
+            size = pick.size,
+            subtitle = "本目录散图 · ${pick.count} 张",
+            looseDir = pick.rel,
+        )
+    }
+
     /** SMB 指定子目录里 BFS 找几本漫画（最多列 5 次目录），按目录/子路径稳定选一本做封面。 */
     private suspend fun findSmbCandidate(dir: LibraryDirectory, subPath: String): ComicRef? {
         val cfg = smbConfigFor(dir)
@@ -989,34 +1225,62 @@ class LibraryRepository(private val context: Context) {
         queue.add(base)
         val seen = HashSet<String>()
         val archives = ArrayList<SmbItem>()
+        val looseDirs = ArrayList<LooseImageDir>()
         var requests = 0
         while (queue.isNotEmpty() && requests < 5 && archives.size < 5) {
             val d = queue.removeFirst()
             if (!seen.add(d)) continue
             val items = try {
-                SmbBrowser.list(cfg, d)
+                SmbBrowser.list(cfg, d, includeImages = true)
             } catch (t: Throwable) {
                 requests++
                 continue
             }
             requests++
+            var imageCount = 0
+            var imageSize = 0L
             for (it in items) {
                 if (it.isComicArchive) archives.add(it)
                 else if (it.isDirectory && queue.size < 12) queue.add(it.path)
+                else if (it.isImage) {
+                    imageCount++
+                    imageSize += it.size.coerceAtLeast(0L)
+                }
             }
+            if (imageCount > 0) looseDirs.add(LooseImageDir(d, imageCount, imageSize))
             // 只需找到一个含漫画的目录：立即停止继续列其它目录（每个封面通常只列 1~2 次目录）
             if (archives.isNotEmpty()) break
         }
-        if (archives.isEmpty()) return null
-        val pick = archives[stableIndex("${dir.id}:$subPath", archives.size)]
+        if (archives.isNotEmpty()) {
+            val pick = archives[stableIndex("${dir.id}:$subPath", archives.size)]
+            return ComicRef(
+                id = "${dir.id}:smb:${pick.path}",
+                directoryId = dir.id,
+                title = pick.name.substringBeforeLast('.').ifBlank { pick.name },
+                kind = COMIC_KIND_SMB,
+                remotePath = pick.path,
+                size = pick.size,
+                subtitle = pick.name,
+            )
+        }
+        if (looseDirs.isEmpty()) return null
+        val pick = looseDirs[stableIndex("${dir.id}:$subPath", looseDirs.size)]
+        val titleBase = pick.rel.substringAfterLast('\\').ifBlank { dir.name }
+        val looseRel = when {
+            baseRoot.isEmpty() -> pick.rel
+            pick.rel == baseRoot -> ""
+            pick.rel.startsWith("$baseRoot\\") -> pick.rel.substring(baseRoot.length + 1)
+            else -> pick.rel
+        }.replace('\\', '/')
         return ComicRef(
-            id = "${dir.id}:smb:${pick.path}",
+            id = "${dir.id}:loose:smb:${pick.rel}",
             directoryId = dir.id,
-            title = pick.name.substringBeforeLast('.').ifBlank { pick.name },
-            kind = COMIC_KIND_SMB,
-            remotePath = pick.path,
+            title = "$titleBase（散图）",
+            kind = COMIC_KIND_LOOSE,
+            remotePath = pick.rel,
             size = pick.size,
-            subtitle = pick.name,
+            subtitle = "本目录散图 · ${pick.count} 张",
+            looseDir = looseRel,
         )
     }
 
@@ -1676,6 +1940,7 @@ class LibraryRepository(private val context: Context) {
                 var dest: DocumentFile? = null
                 try {
                     val originalName = when (comic.kind) {
+                        COMIC_KIND_LOOSE -> sanitizePathSegment(comic.title) + ".zip"
                         COMIC_KIND_SMB -> comic.remotePath?.substringAfterLast('\\')?.takeIf { it.isNotBlank() }
                             ?: (comic.title + ".cbz")
                         else -> comic.uri?.let { queryDisplayName(Uri.parse(it)) }?.takeIf { it.isNotBlank() }
@@ -1756,6 +2021,26 @@ class LibraryRepository(private val context: Context) {
                             stream.use { out ->
                                 SmbBrowser.downloadStream(cfg, remotePath, out) { bytes -> progress(bytes) }
                             }
+                        }
+                    } else if (comic.kind == COMIC_KIND_LOOSE) {
+                        // 散图漫画下载：按当前自然页序打包成标准 ZIP（之后可作为普通漫画离线阅读）
+                        val archive = openArchive(comic)
+                        try {
+                            val out = context.contentResolver.openOutputStream(currentDoc.uri, "w") ?: error("无法写入下载文件夹")
+                            out.use { raw ->
+                                val zos = java.util.zip.ZipOutputStream(raw)
+                                for (entry in archive.pages()) {
+                                    if (abort?.cancelled == true || abort?.paused == true) {
+                                        throw kotlinx.coroutines.CancellationException(if (abort.cancelled) "已取消下载" else "下载已暂停")
+                                    }
+                                    zos.putNextEntry(java.util.zip.ZipEntry(entry.name))
+                                    archive.openEntry(entry).use { it.copyTo(zos, 128 * 1024) }
+                                    zos.closeEntry()
+                                }
+                                zos.finish()
+                            }
+                        } finally {
+                            runCatching { archive.close() }
                         }
                     } else {
                         val stream = context.contentResolver.openOutputStream(currentDoc.uri, "w") ?: error("无法写入下载文件夹")

@@ -40,8 +40,18 @@ class ArchiveLogicTest {
         assertFalse(ComicNames.isImageEntry("folder/"))
         assertTrue(ComicNames.isComicArchiveName("a.zip"))
         assertTrue(ComicNames.isComicArchiveName("A.CBZ"))
-        assertFalse(ComicNames.isComicArchiveName("a.rar"))
-        assertFalse(ComicNames.isComicArchiveName("a.7z"))
+        assertTrue(ComicNames.isComicArchiveName("a.rar"))
+        assertTrue(ComicNames.isComicArchiveName("A.CBR"))
+        assertTrue(ComicNames.isComicArchiveName("a.7z"))
+        assertTrue(ComicNames.isComicArchiveName("A.CB7"))
+        assertTrue(ComicNames.isComicArchiveName("a.tar"))
+        assertTrue(ComicNames.isComicArchiveName("A.CBT"))
+        assertFalse(ComicNames.isComicArchiveName("a.tgz"))
+        assertFalse(ComicNames.isComicArchiveName("a.tar.gz"))
+        assertFalse(ComicNames.isComicArchiveName("a.ace"))
+        assertFalse(ComicNames.isComicArchiveName("a.txt"))
+        assertTrue(ComicNames.isZipArchiveName("a.zip") && ComicNames.isZipArchiveName("A.CBZ"))
+        assertFalse(ComicNames.isZipArchiveName("a.rar") || ComicNames.isZipArchiveName("a.7z") || ComicNames.isZipArchiveName("a.tar"))
         assertTrue(ComicNames.isPotentialAnimated("x/anim.WEBP"))
         assertFalse(ComicNames.isPotentialAnimated("x/01.jpg"))
     }
@@ -173,5 +183,51 @@ class ArchiveLogicTest {
         assertFalse(AnimatedWebP.looksAnimated(ByteArray(0)))
         assertTrue(AnimatedWebP.looksAnimated(pngWithChunk("acTL")))
         assertFalse(AnimatedWebP.looksAnimated(pngWithChunk("IDAT")))
+    }
+
+    @Test
+    fun archiveFormatsAreDetectedByMagicNotOnlyExtension() {
+        fun probe(name: String, vararg bytes: Int): ComicArchiveKind? {
+            val f = File.createTempFile("yingye-format-", name)
+            f.deleteOnExit()
+            f.writeBytes(bytes.map { it.toByte() }.toByteArray())
+            return ComicArchiveFormats.detect(f)
+        }
+        assertEquals(ComicArchiveKind.ZIP, probe(".bin", 0x50, 0x4B, 0x03, 0x04))
+        assertEquals(ComicArchiveKind.RAR, probe(".bin", 0x52, 0x61, 0x72, 0x21, 0x1A, 0x07, 0x00))
+        assertEquals(ComicArchiveKind.RAR, probe(".bin", 0x52, 0x61, 0x72, 0x21, 0x1A, 0x07, 0x01, 0x00))
+        assertEquals(ComicArchiveKind.SEVEN_ZIP, probe(".bin", 0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C))
+        val tar = ByteArray(512)
+        "ustar".encodeToByteArray().copyInto(tar, 257)
+        val tarFile = File.createTempFile("yingye-format-", ".dat")
+        tarFile.deleteOnExit()
+        tarFile.writeBytes(tar)
+        assertEquals(ComicArchiveKind.TAR, ComicArchiveFormats.detect(tarFile))
+        // 无法从魔数识别时回退扩展名
+        assertEquals(ComicArchiveKind.SEVEN_ZIP, probe(".CB7", 0x00, 0x01))
+        assertEquals(null, probe(".unknown", 0x00))
+    }
+
+    @Test
+    fun looseImageFolderComicRefsDistinguishLocalAndSmb() {
+        val localLoose = ComicRef(
+            id = "dir:loose:doc:hr555",
+            directoryId = "dir",
+            title = "hr555（散图）",
+            kind = COMIC_KIND_LOOSE,
+            uri = "content://com.android.externalstorage.documents/tree/primary%3A%E6%8F%92%E7%94%BB-pixiv",
+            looseDir = "hr555",
+        )
+        assertTrue(localLoose.isLoose)
+        assertFalse(localLoose.isSmb)
+        val smbLoose = localLoose.copy(
+            id = "dir:loose:smb:E\\插画-pixiv\\hr555",
+            uri = null,
+            remotePath = "E\\插画-pixiv\\hr555",
+        )
+        assertTrue(smbLoose.isLoose)
+        assertTrue(smbLoose.isSmb)
+        assertFalse(localLoose.copy(kind = COMIC_KIND_DOC).isLoose)
+        assertFalse(localLoose.copy(kind = COMIC_KIND_DOC).isSmb)
     }
 }

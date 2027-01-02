@@ -43,6 +43,7 @@ data class SmbItem(
     val modifiedAt: Long = 0L,
 ) {
     val isComicArchive: Boolean get() = !isDirectory && ComicNames.isComicArchiveName(name)
+    val isImage: Boolean get() = !isDirectory && ComicNames.isImageEntry(name)
 }
 
 /** 通过 SMB 取得的单个路径元数据。 */
@@ -71,8 +72,11 @@ object SmbBrowser {
             config.domain,
         )
 
-    /** 列出某个目录下的所有条目（文件夹 + 文件），目录在前。 */
-    suspend fun list(config: SmbConnectionConfig, directory: String): List<SmbItem> = withContext(Dispatchers.IO) {
+    /**
+     * 列出某个目录下的条目（文件夹 + 漫画归档 ZIP/CBZ/RAR/CBR/7z/CB7/TAR/CBT），目录在前。
+     * includeImages=true 时额外包含散装图片文件（供「散图目录当作漫画」浏览与封面探测使用）。
+     */
+    suspend fun list(config: SmbConnectionConfig, directory: String, includeImages: Boolean = false): List<SmbItem> = withContext(Dispatchers.IO) {
         val dir = normalize(directory)
         val client = SMBClient(newConfig())
         var connection: Connection? = null
@@ -94,8 +98,8 @@ object SmbBrowser {
                 if (name.isEmpty() || name == "." || name == "..") continue
                 if (name.startsWith(".")) continue
                 val isDir = (info.fileAttributes and FileAttributes.FILE_ATTRIBUTE_DIRECTORY.value) != 0L
-                // 精简版只关心文件夹与 ZIP/CBZ：其余文件不展示，避免大量无关条目干扰浏览。
-                if (!isDir && !ComicNames.isComicArchiveName(name)) continue
+                // 默认只关心文件夹与支持的漫画归档；目录浏览按需把散装图片也返回，由上层聚合为“散图漫画”。
+                if (!isDir && !ComicNames.isComicArchiveName(name) && !(includeImages && ComicNames.isImageEntry(name))) continue
                 if (isDir && (name.startsWith("$") || name.equals("System Volume Information", ignoreCase = true))) continue
                 val childPath = if (dir.isEmpty()) name else "$dir\\$name"
                 val modifiedAt = runCatching { info.lastWriteTime.toEpochMillis() }.getOrDefault(0L)
@@ -185,7 +189,7 @@ object SmbBrowser {
     }
 
     /**
-     * 用一条 SMB 连接广度优先遍历远程目录树，收集所有 ZIP/CBZ 的标题、相对目录、大小与修改时间。
+     * 用一条 SMB 连接广度优先遍历远程目录树，收集所有支持的漫画归档的标题、相对目录、大小与修改时间。
      * 供「搜索」「按大小/修改时间排序」「目录大小统计」使用；结果由调用方缓存。
      * 每处理一个目录检查一次 isCancelled()，取消时抛出 CancellationException。
      */
@@ -266,13 +270,13 @@ object SmbBrowser {
         }
     }
 
-    /** 把共享中的文件分块读取下载到本地目标文件；返回字节数。 */
-    suspend fun download(
+    /** 把共享中的文件分块读取下载到本地目标文件（阻塞版本，供封面/归档缓存等同步 IO 路径调用）；返回字节数。 */
+    fun downloadBlocking(
         config: SmbConnectionConfig,
         remotePath: String,
         dest: File,
         onProgress: (Long) -> Unit = {},
-    ): Long = withContext(Dispatchers.IO) {
+    ): Long {
         val path = normalize(remotePath)
         val client = SMBClient(newConfig())
         var connection: Connection? = null
@@ -311,7 +315,7 @@ object SmbBrowser {
                 onProgress(total)
             }
             if (total <= 0L) error("下载到的文件为空")
-            total
+            return total
         } finally {
             runCatching { remoteFile?.close() }
             runCatching { share?.close() }
@@ -319,6 +323,16 @@ object SmbBrowser {
             runCatching { connection?.close() }
             runCatching { client.close() }
         }
+    }
+
+    /** 把共享中的文件分块读取下载到本地目标文件；返回字节数。 */
+    suspend fun download(
+        config: SmbConnectionConfig,
+        remotePath: String,
+        dest: File,
+        onProgress: (Long) -> Unit = {},
+    ): Long = withContext(Dispatchers.IO) {
+        downloadBlocking(config, remotePath, dest, onProgress)
     }
 
     /**

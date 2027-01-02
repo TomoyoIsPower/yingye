@@ -77,6 +77,7 @@ internal fun comicToJson(c: ComicRef): JSONObject = JSONObject().apply {
     put("remotePath", c.remotePath ?: "")
     put("size", c.size)
     put("subtitle", c.subtitle ?: "")
+    put("looseDir", c.looseDir ?: "")
 }
 
 internal fun comicFromJson(o: JSONObject): ComicRef = ComicRef(
@@ -88,6 +89,7 @@ internal fun comicFromJson(o: JSONObject): ComicRef = ComicRef(
     remotePath = o.optString("remotePath").takeIf { it.isNotEmpty() },
     size = o.optLong("size"),
     subtitle = o.optString("subtitle").takeIf { it.isNotEmpty() },
+    looseDir = o.optString("looseDir").takeIf { it.isNotEmpty() },
 )
 
 /** 把 SAF 目录 tree URI 尽量还原为完整文件系统路径（如 /storage/emulated/0/Download/ManXia）；无法还原时回退为 URI 字符串。 */

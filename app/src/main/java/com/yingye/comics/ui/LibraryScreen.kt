@@ -326,7 +326,7 @@ fun LibraryScreen(
                 result.onSuccess { dir ->
                     onDirectoriesChanged(repo.loadDirectories())
                     val skipped = uris.size - dir.files.size
-                    showMessage("已导入「${dir.name}」共 ${dir.files.size} 本，无需复制文件" + if (skipped > 0) "（已忽略 $skipped 个非 ZIP/CBZ 文件）" else "")
+                    showMessage("已导入「${dir.name}」共 ${dir.files.size} 本，无需复制文件" + if (skipped > 0) "（已忽略 $skipped 个不支持的格式）" else "")
                 }.onFailure { e ->
                     showMessage(e.message ?: "导入文件失败")
                 }
@@ -803,7 +803,7 @@ private fun EmptyLibrary(modifier: Modifier = Modifier, onImport: () -> Unit) {
         Text("书架还空着", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
         Spacer(Modifier.height(10.dp))
         Text(
-            "点击「导入漫画」，选择本地文件夹或 ZIP / CBZ 文件，或者添加一个 SMB 2/3 共享目录。\n首页只显示你导入的目录，点进目录即可看到其中的漫画。",
+            "点击「导入漫画」，选择本地文件夹或漫画压缩包（ZIP/CBZ、RAR/CBR、7z/CB7、TAR/CBT），或者添加一个 SMB 2/3 共享目录。\n首页只显示你导入的目录，点进目录即可看到其中的漫画；目录内的散装图片会自动聚合为一本「目录名（散图）」漫画。",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

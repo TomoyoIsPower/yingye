@@ -112,7 +112,7 @@ fun ImportSourceDialog(onDismiss: () -> Unit, onLocal: () -> Unit, onSmb: () -> 
                 DialogOption(
                     icon = Icons.Rounded.FolderZip,
                     title = "从本地导入",
-                    description = "选择整个文件夹，或选择一个/多个 ZIP、CBZ 文件",
+                    description = "选择整个文件夹（含散图目录），或选择一个/多个漫画压缩包（ZIP/CBZ、RAR/CBR、7z/CB7、TAR/CBT）",
                     onClick = onLocal,
                 )
                 DialogOption(
@@ -144,8 +144,8 @@ fun LocalImportDialog(onDismiss: () -> Unit, onPickFolder: () -> Unit, onPickFil
                 )
                 DialogOption(
                     icon = Icons.Rounded.FolderZip,
-                    title = "选择 ZIP / CBZ 文件（可多选）",
-                    description = "选择一个或多个漫画文件，放成一张「已选漫画」卡片；不复制文件，立即完成",
+                    title = "选择漫画压缩包（可多选）",
+                    description = "支持 ZIP/CBZ、RAR/CBR、7z/CB7、TAR/CBT；放成一张「已选漫画」卡片，不复制文件，立即完成",
                     onClick = onPickFiles,
                 )
             }

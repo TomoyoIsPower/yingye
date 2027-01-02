@@ -137,6 +137,8 @@ import com.yingye.comics.data.AutoTurnMode
 import com.yingye.comics.data.AutoTurnPrefs
 import com.yingye.comics.data.AutoTurnStore
 import com.yingye.comics.data.AutoTurnTemplate
+import com.yingye.comics.data.COMIC_KIND_LOOSE
+import com.yingye.comics.data.ComicNames
 import com.yingye.comics.data.ComicRef
 import com.yingye.comics.data.LibraryRepository
 import com.yingye.comics.data.PageDecoder
@@ -271,7 +273,17 @@ fun ReaderScreen(comic: ComicRef, repo: LibraryRepository, onBack: () -> Unit) {
     }
 
     DisposableEffect(Unit) {
-        onDispose { runCatching { archive?.close() } }
+        onDispose {
+            // 缩略图条/页面解码可能在 IO 线程仍在进行原生解压：不要在组合销毁时阻塞主线程等待，
+            // 也不要在解压中途直接关闭；归档源内部会串行化 close 与正在进行的原生读取。
+            val toClose = archive
+            if (toClose != null) {
+                Thread({ runCatching { toClose.close() } }, "reader-archive-close").apply {
+                    isDaemon = true
+                    start()
+                }
+            }
+        }
     }
 
     // 切回/切入其它方向时，重置双向模式的“上次翻页方向”为左右
@@ -308,7 +320,13 @@ fun ReaderScreen(comic: ComicRef, repo: LibraryRepository, onBack: () -> Unit) {
                     Text("正在打开《${comic.title}》…", color = foreground, style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        if (comic.isSmb) "正在读取远程 ZIP 目录索引，马上显示第一页…" else "正在准备本地漫画…",
+                        when {
+                            comic.kind == COMIC_KIND_LOOSE && comic.isSmb -> "正在读取远程散图目录，马上显示第一页…"
+                            comic.kind == COMIC_KIND_LOOSE -> "正在准备散图目录，马上显示第一页…"
+                            comic.isSmb && ComicNames.isZipArchiveName(comic.remotePath.orEmpty()) -> "正在读取远程 ZIP 目录索引，马上显示第一页…"
+                            comic.isSmb -> "正在读取远程压缩包索引，马上显示第一页…"
+                            else -> "正在准备本地漫画…"
+                        },
                         color = foreground.copy(alpha = 0.66f),
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -318,7 +336,7 @@ fun ReaderScreen(comic: ComicRef, repo: LibraryRepository, onBack: () -> Unit) {
                     Text("无法打开这本漫画", color = foreground, style = MaterialTheme.typography.titleLarge)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        openError ?: "压缩包可能已被移动、删除或格式不受支持。",
+                        openError ?: if (comic.kind == COMIC_KIND_LOOSE) "散图目录可能已被移动、删除，或其中没有可读的图片。" else "压缩包可能已被移动、删除或格式不受支持。",
                         color = foreground.copy(alpha = 0.7f),
                         style = MaterialTheme.typography.bodySmall,
                         textAlign = TextAlign.Center,
