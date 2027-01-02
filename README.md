@@ -2,7 +2,7 @@
 
 > 夜幕里，一页微光。把喜欢的漫画收进安静的夜读空间。
 
-受 CDisplayEx 使用体验启发、**用 Kotlin + Jetpack Compose 全新实现**的精简 Android 漫画阅读器，**原生支持动态 WebP / GIF / APNG 多帧漫画页**。当前版本 **1.0.0**。
+受 CDisplayEx 使用体验启发、**用 Kotlin + Jetpack Compose 全新实现**的精简 Android 漫画阅读器，**原生支持动态 WebP / GIF / APNG 多帧漫画页**。当前版本 **1.0.1**。
 
 <p align="center">
   <a href="docs/screenshots/home.webp"><img src="docs/screenshots/home.webp" alt="萤页书架首页：本地与 SMB 2/3 漫画书库实机截图" width="880"></a>
@@ -12,14 +12,14 @@
 | 项目 | 值 |
 |---|---|
 | 应用名 / 包名 | 萤页（YingYe） / `com.yingye.comics` |
-| 版本 | **1.0.0**（versionCode 31） |
+| 版本 | **1.0.1**（versionCode 32） |
 | minSdk / targetSdk / compileSdk | 28 / 35 / 35（Android 9+） |
 | 技术栈 | Kotlin 2.0.21 · Jetpack Compose BOM 2024.12.01 · Material 3 · Gradle 8.9 · AGP 8.7.3 · JDK 17 |
-| APK（release 正式包） | `dist/YingYe-1.0.0.apk`（**50,342,761** 字节，release 变体、**非 debuggable**、发布密钥 v2 签名） |
-| APK SHA-256 | `ec2e152e402e94d11f45ad7845ae41c0dd154d76b6717696efc90894ed161059` |
+| APK（release 正式包） | `dist/YingYe-1.0.1.apk`（**50,342,765** 字节，release 变体、**非 debuggable**、发布密钥 v2 签名） |
+| APK SHA-256 | `f8eb55cebcfcaa5b0fad3ed3adad2ec8edbc21f1bab9145cb872dc8c0d75dff8` |
 | 发布签名证书 SHA-256 | `df691d41c01419c964efb8108faf48183c71ba3cc169b5982aeeda44e0290197`（`CN=YingYe, OU=Mobile, O=YingYe, L=Shanghai, ST=Shanghai, C=CN`） |
 
-> 安装说明：1.0.0 起应用包名/包身份改为 `com.yingye.comics`，属于全新应用身份，**不会覆盖旧包名的版本**，旧版本的数据不自动继承；如需保留旧版可先不卸载旧应用。1.0.0 正式包使用专用发布密钥，与之前测试用 debug 包签名不同，**若已装过 `YingYe-1.0.0-debug.apk` 或旧 `ManXia` debug 包，请先卸载对应 debug 应用（会清除其中的测试数据）再安装正式包**，否则会提示签名不一致/无法安装。正式安装后，后续同发布密钥、同包名的升级可保留所有数据。
+> 安装说明：1.0.0 起应用包名/包身份改为 `com.yingye.comics`，属于全新应用身份，**不会覆盖旧包名的版本**，旧版本的数据不自动继承；如需保留旧版可先不卸载旧应用。正式包使用专用发布密钥，与之前测试用 debug 包签名不同，**若已装过 debug 测试包，请先卸载对应 debug 应用（会清除其中的测试数据）再安装正式包**，否则会提示签名不一致/无法安装。1.0.1 与 1.0.0 使用同一发布密钥与包名，可直接覆盖升级并保留数据。
 
 ---
 
@@ -51,6 +51,20 @@
 
 - 应用名 **萤页 YingYe** 取自「萤火落页，暗处暖光伴读」；启动图标为深靛夜色中的磨砂玻璃书页与发光琥珀书签，支持 Android 13+ 单色主题图标。
 - 暖纸/深墨阅读主题、四向点击、缩放、快捷工具栏与可定制的自动翻页节奏，照顾长时间夜间阅读。
+
+---
+
+## ★ 1.0.1：修复「翻页过渡动画 = 无」点击翻页闪黑，同时保持滑块/缩略图跳页即时响应
+
+- **现象**：翻页过渡动画选择「无（直接翻页）」后，点击屏幕翻到下一页时，新页出现前会短暂黑屏、画面闪一下（暖纸背景下表现为闪一下背景色/转圈）。
+- **根因**：`PageTransition.NONE` 点击翻页直接调用 `pagerState.scrollToPage(target)` 瞬时跳页；HorizontalPager/VerticalPager 默认不预组合相邻页，目标页的 `ReaderPage` 在跳转发生后才首次进入组合，此时页面尚未解码，`produceState` 初始值是 `PageLoadState.Loading`（显示转圈/露出 `ReaderBackground` 深墨背景），等异步解码完成后才显示图片，于是产生短暂黑屏/闪烁。其它过渡使用 `animateScrollToPage`，动画期间目标页已在后台组合加载，所以问题不明显。
+- **修复（`app/src/main/java/com/yingye/comics/ui/ReaderScreen.kt`）**：
+  1. 新增 `preloadSpread(spread)`：在 `Dispatchers.IO` 上先把目标 spread 的全部页面（单页 1 页；双页/双页带封面最多 2 页）通过 `PageDecoder.decode` 解码进内存缓存；解码期间**旧页保持可见**，完成后才调用 `pagerState.scrollToPage(target)` 瞬时切换。新创建的 `ReaderPage` 首帧 `cachedPage` 同步命中缓存，直接进入 `Ready`，不再经过 `Loading` 黑帧。
+  2. 点击翻页 `goToSpread` 的 `PageTransition.NONE` 分支接入上述预载；其它过渡仍使用 `animateScrollToPage`，行为不变。`goToSpread`/`jumpToPage` 移入 `BoxWithConstraints` 作用域以使用当前视口对应的 `targetEdge`；点击手势的 `pointerInput` 同步加入 `targetEdge` 作为 key，旋转/尺寸变化后仍使用正确的解码尺寸。
+  3. **滑块/缩略图/页码跳页不等待预载（修复同版本早期构建的回归）**：`preloadSpread` 只用于相邻点击翻页（`goToSpread` 的 NONE 分支）。进度条释放、缩略图与页码跳转调用的 `jumpToPage` 恢复 1.0.0 的立即 `pagerState.scrollToPage(sp)`，绝不等待远处目标页解码完成——否则会出现“滑块已经移到中间/结尾，但页面要等目标页解码完成才切过去（约 1–2 秒延迟）”的回归。跳转后由新进入组合的 `ReaderPage` 自行异步解码显示；这条路径恢复原有即时切页手感。
+  4. 新增相邻页后台预载：`LaunchedEffect(currentSpread, ...)` 在当前页稳定约 180ms 后，在 IO 线程预解码前后相邻 spread，使之后的点击（含「无动画」）通常可直接命中缓存瞬时切换，拖动与滑动过渡也更顺；换页/离开阅读器时旧预载协程自动取消，取消/失败不阻塞跳转（解码失败仍正常跳到错误占位提示）。后台预载不参与 `jumpToPage` 的同步等待，不影响滑块远距离跳页的响应速度。
+- **版本**：升级为 **1.0.1（versionCode 32）**，其它功能与 1.0.0 相同；1.0.1 使用同一发布证书，可直接覆盖安装 1.0.0 正式包。
+- **验证**：clean 构建（`testDebugUnitTest assembleRelease`）成功无警告；常规单测 **28/28 通过**；`aapt2` 确认为 `com.yingye.comics` / versionCode 32 / versionName 1.0.1 / 应用名「萤页」且无 `android:debuggable`；`apksigner` v2 通过（证书 SHA-256 同 1.0.0）；`zipalign` 通过；正式 APK 大小 **50,342,765 字节**、SHA-256 见顶部表格。最终本地 1.0.1 包同时包含两项修复：无动画点击翻页不闪黑 + 滑块/缩略图跳页立即切换。**本次环境无 ADB 真机/模拟器，未做真机验证**：请覆盖安装 1.0.1 后测试：① 过渡选「无」点击前后翻页，确认无黑屏闪烁、画面直接切换；② 新开从未读过的漫画，拖动底部滑块到中间/结尾，松手后页面应立即切到目标页（最多显示短暂加载指示，不再等 1–2 秒）；③ 单页/双页/双页带封面、左右/上下/双向模式；④ 本地与 SMB 书源、静态页与动态 WebP；⑤ 缩略图/页码跳转；⑥ 其它过渡动画仍正常。
 
 ---
 

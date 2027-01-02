@@ -603,20 +603,6 @@ fun ReaderScreen(comic: ComicRef, repo: LibraryRepository, onBack: () -> Unit) {
                 crossAxisRelease = null
             }
 
-            val goToSpread: (Int) -> Unit = { delta ->
-                val target = (pagerState.currentPage + delta).coerceIn(0, spreadCount - 1)
-                scope.launch {
-                    if (settings.pageTransition == PageTransition.NONE) {
-                        pagerState.scrollToPage(target)
-                    } else {
-                        pagerState.animateScrollToPage(target)
-                    }
-                }
-            }
-            val jumpToPage: (Int) -> Unit = { pageIdx ->
-                val sp = (if (spreadMode) spreadOfPage(pageIdx, layoutMode) else pageIdx).coerceIn(0, spreadCount - 1)
-                scope.launch { pagerState.scrollToPage(sp) }
-            }
             val pageLabel = if (spreadMode) {
                 val ids = pagesOfSpread(currentSpread, pageCount, layoutMode)
                 if (ids.size > 1) "${ids.min() + 1}–${ids.max() + 1} / $pageCount" else "${(ids.firstOrNull() ?: 0) + 1} / $pageCount"
@@ -630,6 +616,71 @@ fun ReaderScreen(comic: ComicRef, repo: LibraryRepository, onBack: () -> Unit) {
                 val targetEdge = remember(viewport) { computeTargetEdge(viewport) }
                 val localDensity = LocalDensity.current
                 val axisThresholdPx = remember(localDensity) { with(localDensity) { 64.dp.toPx() } }
+
+                fun pageIndicesOfSpread(spread: Int): List<Int> =
+                    if (spreadMode) pagesOfSpread(spread, pageCount, layoutMode) else listOf(spread)
+
+                /**
+                 * 点击「无（直接翻页）」前先把目标 spread 的全部页面解码进 PageDecoder 内存缓存。
+                 * 这样 scrollToPage 之后新建的 ReaderPage 首帧就能同步命中 cachedPage，
+                 * 不会先露出 Loading 的背景/黑帧；解码期间旧页保持可见，完成后才直接切换。
+                 * 注意：只用于相邻点击翻页；滑块/缩略图远距离跳页绝不能用它阻塞切换。
+                 */
+                suspend fun preloadSpread(spread: Int) {
+                    val entries = pageIndicesOfSpread(spread).mapNotNull { pages.getOrNull(it) }
+                    if (entries.isEmpty()) return
+                    if (entries.all { PageDecoder.cachedPage(comic.id, it.index, targetEdge) != null }) return
+                    withContext(Dispatchers.IO) {
+                        entries.forEach { entry ->
+                            runCatching { PageDecoder.decode(loadedArchive, entry, comic.id, targetEdge) }
+                            ensureActive()
+                        }
+                    }
+                }
+
+                val goToSpread: (Int) -> Unit = { delta ->
+                    val target = (pagerState.currentPage + delta).coerceIn(0, spreadCount - 1)
+                    if (target != pagerState.currentPage) {
+                        scope.launch {
+                            if (settings.pageTransition == PageTransition.NONE) {
+                                // 「无（直接翻页）」：先等待目标页可绘制，再直接切换，避免瞬时跳到尚未解码的页面而闪黑屏
+                                preloadSpread(target)
+                                pagerState.scrollToPage(target)
+                            } else {
+                                pagerState.animateScrollToPage(target)
+                            }
+                        }
+                    }
+                }
+                val jumpToPage: (Int) -> Unit = { pageIdx ->
+                    val sp = (if (spreadMode) spreadOfPage(pageIdx, layoutMode) else pageIdx).coerceIn(0, spreadCount - 1)
+                    if (sp != pagerState.currentPage) {
+                        scope.launch {
+                            // 进度条释放、缩略图/页码跳页：保持 1.0.0 的立即切换行为，直接改变 Pager 当前页，
+                            // 不等待目标页异步解码完成（否则滑块已移动但页面会延迟 1–2 秒才切过去）。
+                            // 目标页的加载/解码由新进入组合的 ReaderPage 自行异步完成。
+                            pagerState.scrollToPage(sp)
+                        }
+                    }
+                }
+
+                // 空闲时后台预载前后相邻 spread（包括「无动画」模式下提前准备好下一页和上一页），
+                // 使随后的点击瞬时切换/各类过渡都能直接命中已解码缓存；离开或换页时自动取消旧预载。
+                LaunchedEffect(currentSpread, spreadCount, spreadMode, layoutMode, targetEdge, pageCount) {
+                    delay(180)
+                    val neighbors = listOf(currentSpread + 1, currentSpread - 1).filter { it in 0 until spreadCount }
+                    if (neighbors.isEmpty()) return@LaunchedEffect
+                    withContext(Dispatchers.IO) {
+                        for (neighbor in neighbors) {
+                            ensureActive()
+                            val entries = pageIndicesOfSpread(neighbor).mapNotNull { pages.getOrNull(it) }
+                            for (entry in entries) {
+                                runCatching { PageDecoder.decode(loadedArchive, entry, comic.id, targetEdge) }
+                                ensureActive()
+                            }
+                        }
+                    }
+                }
 
                 val pageContent: @Composable (Int) -> Unit = { spread ->
                     val isCurrent = spread == pagerState.currentPage
@@ -645,7 +696,7 @@ fun ReaderScreen(comic: ComicRef, repo: LibraryRepository, onBack: () -> Unit) {
                         modifier = Modifier
                             .fillMaxSize()
                             .onSizeChanged { pageSize = it }
-                            .pointerInput(isCurrent, settings.tapToTurnEnabled, settings.pageTurnMode, settings.pageTransition, spreadCount, spreadMode, autoClickTurning) {
+                            .pointerInput(isCurrent, settings.tapToTurnEnabled, settings.pageTurnMode, settings.pageTransition, spreadCount, spreadMode, autoClickTurning, targetEdge) {
                                 if (!isCurrent) return@pointerInput
                                 detectTapGestures(
                                     onTap = { position ->
