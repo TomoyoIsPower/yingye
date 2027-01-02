@@ -2,7 +2,7 @@
 
 > 夜幕里，一页微光。把喜欢的漫画收进安静的夜读空间。
 
-受 CDisplayEx 使用体验启发、**用 Kotlin + Jetpack Compose 全新实现**的精简 Android 漫画阅读器，**原生支持动态 WebP / GIF / APNG 多帧漫画页**，支持 **ZIP/CBZ、RAR/CBR、7z/CB7、TAR/CBT** 归档，并可直接把目录内的散装图片当作漫画阅读。当前版本 **1.0.2**。
+受 CDisplayEx 使用体验启发、**用 Kotlin + Jetpack Compose 全新实现**的精简 Android 漫画阅读器，**原生支持动态 WebP / GIF / APNG 多帧漫画页**，支持 **ZIP/CBZ、RAR/CBR、7z/CB7、TAR/CBT** 归档，并可直接把目录内的散装图片当作漫画阅读。当前版本 **1.0.3**。
 
 <p align="center">
   <a href="docs/screenshots/home.webp"><img src="docs/screenshots/home.webp" alt="萤页书架首页：本地与 SMB 2/3 漫画书库实机截图" width="880"></a>
@@ -12,14 +12,14 @@
 | 项目 | 值 |
 |---|---|
 | 应用名 / 包名 | 萤页（YingYe） / `com.yingye.comics` |
-| 版本 | **1.0.2**（versionCode 33） |
+| 版本 | **1.0.3**（versionCode 34） |
 | minSdk / targetSdk / compileSdk | 28 / 35 / 35（Android 9+） |
 | 技术栈 | Kotlin 2.0.21 · Jetpack Compose BOM 2024.12.01 · Material 3 · Gradle 8.9 · AGP 8.7.3 · JDK 17 |
-| APK（release 正式包） | `dist/YingYe-1.0.2.apk`（**60,551,059** 字节，release 变体、**非 debuggable**、发布密钥 v2 签名） |
-| APK SHA-256 | `f46be606b215970204369b4e86ec38a440f1307b34f1d7a8052ed300d4642e06` |
+| APK（release 正式包） | `dist/YingYe-1.0.3.apk`（**60,567,443** 字节，release 变体、**非 debuggable**、发布密钥 v2 签名） |
+| APK SHA-256 | `a85f465e26cb75e390aa1e129b15f6bce038260b13526c787e518ab48cb007d5` |
 | 发布签名证书 SHA-256 | `df691d41c01419c964efb8108faf48183c71ba3cc169b5982aeeda44e0290197`（`CN=YingYe, OU=Mobile, O=YingYe, L=Shanghai, ST=Shanghai, C=CN`） |
 
-> 安装说明：1.0.0 起应用包名/包身份改为 `com.yingye.comics`，属于全新应用身份，**不会覆盖旧包名的版本**，旧版本的数据不自动继承；如需保留旧版可先不卸载旧应用。正式包使用专用发布密钥，与之前测试用 debug 包签名不同，**若已装过 debug 测试包，请先卸载对应 debug 应用（会清除其中的测试数据）再安装正式包**，否则会提示签名不一致/无法安装。最终 1.0.2 与 1.0.0 / 1.0.1 正式版使用同一发布密钥与包名，可直接覆盖升级并保留数据。如本机装过开发过程中误标的临时高版本 1.0.3（34）或 1.0.4（35），需先卸载测试包再安装 1.0.2（33）（Android 不允许降级 versionCode）。
+> 安装说明：1.0.0 起应用包名/包身份改为 `com.yingye.comics`，属于全新应用身份，**不会覆盖旧包名的版本**，旧版本的数据不自动继承；如需保留旧版可先不卸载旧应用。正式包使用专用发布密钥，与之前测试用 debug 包签名不同，**若已装过 debug 测试包，请先卸载对应 debug 应用（会清除其中的测试数据）再安装正式包**，否则会提示签名不一致/无法安装。1.0.3 与 1.0.0 / 1.0.1 / 1.0.2 正式版使用同一发布密钥与包名，可直接覆盖升级并保留数据。如本机装过开发过程中临时的 1.0.4（versionCode 35）测试包，需先卸载该测试包再安装 1.0.3（versionCode 34）（Android 不允许降级 versionCode）；早期开发中曾误标的 1.0.3 是本地的 1.0.2 临时包，不是本次 1.0.3。
 
 ---
 
@@ -73,9 +73,29 @@
 
 ---
 
-## ★ 1.0.2（当前未提交批次）：多格式归档、散图目录、稳定性与固实 CB7 性能修复
+## ★ 1.0.3：修改漫画排序后自动回到列表顶部；主页新增刷新按钮并统一顶部按钮顺序
 
-> 按项目规则，上次 Git 提交 `abe3443`（1.0.1）之后的所有本地改动合并为一个版本 **1.0.2（versionCode 33）**；下方的 1.0.3/1.0.4 仅是开发过程中误标的本地临时版本，已统一归并为 1.0.2。
+- **用户反馈**：在列表/网格/瀑布流中修改漫画排序方式（名称/修改时间/大小，升序/降序）后，当前列表仍停留在原来的滚动位置，不会跳回最顶层。
+- **根因**：目录页三个 Lazy 状态以 `(directory.id, currentPath, viewMode)` 为 key，首页三个列表使用各自默认滚动状态；排序字段或升降序变化只会重新计算条目顺序，不会重建或重置滚动状态，所以原来的 `firstVisibleItemIndex` 仍被保留。
+- **修复**：
+  1. **目录页（`ui/DirectoryScreen.kt`）**：顶部 `SortMenuButton` 检测到排序字段或升降序变化时，保存偏好后设置待重置标记并递增 `scrollResetTick`；恢复滚动位置的 `LaunchedEffect` 以该 tick 为 key 重启，优先执行回到顶部：将当前路径 + 视图模式的 `savedScroll` 与仓库持久化滚动位置都写为 `(0, 0)`，等一帧后对当前视图（列表 `LazyListState` / 瀑布流 `LazyStaggeredGridState` / 网格 `LazyGridState`）执行 `scrollToItem(0, 0)`。这样旧的“恢复上次位置”协程被取消，不会再把列表拉回原处；若加载中修改排序，标记会保留到加载完成后执行。
+  2. **首页书架（`ui/LibraryScreen.kt`）**：`DirectoryGrid`、`DirectoryStaggered`、`DirectoryList` 分别显式持有 `rememberLazyGridState` / `rememberLazyStaggeredGridState` / `rememberLazyListState` 并传给列表；以 `prefs.sortField`、`prefs.sortAscending` 为 key 的 `LaunchedEffect` 在排序变化后对当前列表调用 `scrollToItem(0, 0)`。
+- **触发范围**：只有排序字段（名称/修改时间/大小）或升/降序改变时触发滚顶；尺寸滑块、名称显示开关、网格/瀑布流/列表切换等其他显示偏好不会强制回顶。重复点击当前已选中的同一排序选项不改变顺序，也不会触发回顶；搜索结果列表和阅读器缩略图条不受影响。
+- **主页刷新按钮与顶部按钮顺序统一（`ui/LibraryScreen.kt`）**：
+  - **用户反馈**：主页右上角按钮顺序与子目录不一致，且主页没有刷新按钮。
+  - **按钮顺序**：主页顶部栏调整为与子目录一致：**搜索 → 排序（有目录且已加载时显示）→ 下载管理 → 刷新 → 设置**（此前为 搜索 → 下载管理 → 排序 → 设置）。
+  - **新增刷新按钮**：位于下载管理与设置之间，使用刷新图标、`contentDescription = "刷新"`；加载中或刷新执行中禁用，避免重复触发。
+  - **刷新行为（与子目录刷新一致）**：在 IO 线程重新读取目录列表（`repo.loadDirectories()`），并对所有目录调用 `repo.invalidateDirectoryIndex()` 使档案索引失效；随后更新书架目录数据并递增 `refreshTick`。`refreshTick` 仅作为排序元数据 `LaunchedEffect` 与全局搜索的 key，使按修改时间/大小排序的元数据与搜索结果重新计算；刷新完成后 Snackbar 提示「已刷新书架」。
+  - **封面缓存一致（修复）**：此前主页刷新会调用 `repo.clearCoverCaches()` 清空全部封面缓存，并把 `refreshTick` 作为主页目录封面 `produceState` 的 key；结果主页刷新连带清掉了子目录的 `folder:` 封面缓存，进入子目录时每个封面都会重新加载，而封面选择是稳定算法（`stableIndex`），重新生成后仍是同一张；子目录刷新（`reloadTick++`）只重新浏览当前目录，不清封面缓存、也不重建已有封面状态。现在主页刷新已移除全局清封面缓存和封面 `refreshTick` key：两侧刷新都只刷新当前页数据、不触碰封面缓存，因此进入子目录时封面直接命中缓存、不会重新加载，主页已有封面也不会因刷新而闪烁。封面保持稳定选择策略；如需更新封面可在设置中清理缓存或设置自定义封面。
+  - **不改变滚动位置**：刷新不改变排序，也不会触发排序回顶逻辑；当前滚动位置保持不变。
+- **验证**：`clean testDebugUnitTest assembleRelease` 成功（仅第三方 `lib7-Zip-JBinding.so`、`libandroidx.graphics.path.so` 原样打包提示）；常规单测 **30/30 通过**；`aapt2` 确认为 `com.yingye.comics` / versionCode **34** / versionName **1.0.3** / 应用名「萤页」/ 无 `android:debuggable`；`apksigner` v2 通过（证书 SHA-256 同前）；`zipalign -c -P 16 4` 通过；APK 大小 **60,567,443 字节**、SHA-256 见顶部表格。
+- **未在 Android 真机/模拟器验证**：当前无 ADB 设备/模拟器，本次为代码级实现 + 编译/单测验证。请在 Pad 上覆盖安装 1.0.3 后测试：① 首页书架与本地/SMB 目录页在网格、瀑布流、列表三种视图下向下滚动较深后，分别切换名称/修改时间/大小以及升序/降序，确认每次排序变化后立即回到最顶层；② 重复选择同一排序不出现异常；③ 修改排序后退出再进入该目录、或从阅读器返回，不应恢复到旧的滚动位置；④ 滚动位置恢复、切换视图/目录、进入阅读器后返回等原有行为保持不变；⑤ 主页顶部按钮顺序应为「搜索 → 排序 → 下载管理 → 刷新 → 设置」，与子目录一致；点击刷新后按钮在刷新期间禁用并出现「已刷新书架」提示，排序元数据与搜索结果重新计算，当前滚动位置保持不变；⑥ 主页刷新后进入任意子目录，子目录封面不应全部重新加载（直接使用已有缓存），与在子目录页刷新后再进入其下级目录时封面不重新加载的行为一致；两侧刷新后已有封面均不应闪烁或重新出现加载占位。
+
+---
+
+## ★ 1.0.2：多格式归档、散图目录、稳定性与固实 CB7 性能修复
+
+> 说明：1.0.2 是已提交发布的版本（提交 `ed3e5b3`，versionCode 33），包含上次 Git 提交 `abe3443`（1.0.1）之后的多格式归档、散图目录、闪退修复与固实 CB7 优化；当时开发过程中误标的 1.0.3/1.0.4 本地临时包已统一归并为 1.0.2。本次顶部新增的 1.0.3（versionCode 34）是之后的新一批更新（排序回顶、主页刷新与顶部按钮统一、刷新时封面缓存处理一致）。
 
 ### 新增一：RAR/CBR、7z/CB7、TAR/CBT 漫画归档支持（本地 + SMB）
 

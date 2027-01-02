@@ -176,6 +176,10 @@ fun DirectoryScreen(
         LazyGridState(s?.index ?: 0, s?.offset ?: 0)
     }
     val scope = rememberCoroutineScope()
+    // 排序变化后需要回到列表最顶层：标记由恢复 effect 消费，同时用 tick 取消尚未完成的旧位置恢复，
+    // 避免“恢复上次滚动位置”和排序回到顶部互相覆盖。
+    var scrollResetTick by remember(directory.id) { mutableIntStateOf(0) }
+    var resetScrollToTopPending by remember(directory.id) { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
     var selectionMode by remember(directory.id, currentPath) { mutableStateOf(false) }
@@ -209,9 +213,23 @@ fun DirectoryScreen(
         }
     }
 
-    // 数据加载完成（列表真正以正确父目录条目挂载）后，再显式恢复到保存的索引与像素偏移，保证多次返回都稳定
-    LaunchedEffect(loading, error, currentPath, display.viewMode, listState, gridState, staggeredState) {
+    // 数据加载完成（列表真正以正确父目录条目挂载）后，再显式恢复到保存的索引与像素偏移，保证多次返回都稳定。
+    // 排序变化时优先执行回到顶部：清掉当前路径+视图的旧滚动记录并定位到 (0, 0)，不恢复旧位置。
+    LaunchedEffect(loading, error, currentPath, display.viewMode, listState, gridState, staggeredState, scrollResetTick) {
         if (loading || error != null) return@LaunchedEffect
+        if (resetScrollToTopPending) {
+            resetScrollToTopPending = false
+            val key = scrollKey(currentPath, display.viewMode)
+            savedScroll[key] = DirectoryScrollPos(0, 0)
+            runCatching { repo.saveScrollPosition(directory.id, display.viewMode.name, currentPath, 0, 0) }
+            withFrameNanos { }
+            when (display.viewMode) {
+                ViewMode.LIST -> runCatching { listState.scrollToItem(0, 0) }
+                ViewMode.STAGGERED -> runCatching { staggeredState.scrollToItem(0, 0) }
+                else -> runCatching { gridState.scrollToItem(0, 0) }
+            }
+            return@LaunchedEffect
+        }
         val saved = savedPosition(currentPath, display.viewMode) ?: return@LaunchedEffect
         withFrameNanos { }
         val index = saved.index.coerceAtLeast(0)
@@ -477,7 +495,14 @@ fun DirectoryScreen(
                     Icon(Icons.Rounded.Search, contentDescription = if (showSearch) "关闭搜索" else "搜索", tint = if (showSearch) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground)
                 }
                 if (!loading && error == null && entries.isNotEmpty()) {
-                    SortMenuButton(prefs = display, onChange = updateDisplay)
+                    SortMenuButton(prefs = display, onChange = { p ->
+                        val sortChanged = p.sortField != display.sortField || p.sortAscending != display.sortAscending
+                        updateDisplay(p)
+                        if (sortChanged) {
+                            resetScrollToTopPending = true
+                            scrollResetTick++
+                        }
+                    })
                 }
                 IconButton(onClick = { saveCurrentScroll(); onOpenDownloadManager() }) {
                     Icon(Icons.Rounded.FileDownload, contentDescription = "下载管理", tint = MaterialTheme.colorScheme.onBackground)

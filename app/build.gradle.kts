@@ -14,8 +14,8 @@ android {
         applicationId = "com.yingye.comics"
         minSdk = 28
         targetSdk = 35
-        versionCode = 33
-        versionName = "1.0.2"
+        versionCode = 34
+        versionName = "1.0.3"
     }
 
     // 正式签名：读取项目根目录 .signing/keystore.properties（不入库、不随 APK 分发）

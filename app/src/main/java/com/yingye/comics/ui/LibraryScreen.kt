@@ -24,15 +24,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items as lazyItems
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items as staggeredItems
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,6 +51,7 @@ import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Lan
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
@@ -68,6 +72,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -152,6 +157,8 @@ fun LibraryScreen(
     var sortMeta by remember { mutableStateOf<Map<String, DirSortMeta>>(emptyMap()) }
     var sortLoading by remember { mutableStateOf(false) }
     var sortMetaLabel by remember { mutableStateOf("") }
+    var refreshTick by remember { mutableIntStateOf(0) }
+    var refreshing by remember { mutableStateOf(false) }
 
     val selectedDirs = directories.filter { it.id in selectedDirIds }
     val allDirsSelected = directories.isNotEmpty() && selectedDirs.size == directories.size
@@ -214,8 +221,34 @@ fun LibraryScreen(
         scope.launch { snackbarHostState.showSnackbar(text) }
     }
 
+    /**
+     * 刷新书架：与子目录刷新保持一致——只重新读取当前页数据（目录列表、档案索引失效后重算排序元数据/搜索结果），
+     * 不清空封面缓存，也不重载封面状态；避免进入子目录时子目录封面因缓存被清而全部重新加载。
+     */
+    fun refreshLibrary() {
+        if (refreshing || !loaded) return
+        scope.launch {
+            refreshing = true
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    val latest = repo.loadDirectories()
+                    latest.forEach { repo.invalidateDirectoryIndex(it.id) }
+                    latest
+                }
+            }
+            result.onSuccess { latest ->
+                onDirectoriesChanged(latest)
+                refreshTick++
+                showMessage("已刷新书架")
+            }.onFailure { e ->
+                showMessage("刷新失败：${e.message ?: e.javaClass.simpleName}")
+            }
+            refreshing = false
+        }
+    }
+
     // 排序元数据：按修改时间/大小排序时异步读取（SMB 首次统计大小需建立漫画索引；均按源文件/文件夹时间）
-    LaunchedEffect(display.sortField, directories) {
+    LaunchedEffect(display.sortField, directories, refreshTick) {
         if (display.sortField == SortField.NAME) {
             sortMeta = emptyMap()
             sortLoading = false
@@ -255,7 +288,7 @@ fun LibraryScreen(
     }
 
     // 全局模糊搜索：目录名即时过滤；漫画标题通过仓库档案索引搜索（可取消；SMB 首次会建立并缓存索引）
-    LaunchedEffect(showSearch, query, directories) {
+    LaunchedEffect(showSearch, query, directories, refreshTick) {
         if (!showSearch || query.isBlank()) {
             comicHits = emptyList()
             searching = false
@@ -356,8 +389,10 @@ fun LibraryScreen(
                 LibraryHeader(
                     directoryCount = directories.size,
                     loaded = loaded,
+                    refreshing = refreshing,
                     onOpenSettings = onOpenSettings,
                     onOpenDownloadManager = onOpenDownloadManager,
+                    onRefresh = { refreshLibrary() },
                     prefs = display,
                     onPrefsChange = updateDisplay,
                     searchActive = showSearch,
@@ -532,8 +567,10 @@ fun LibraryScreen(
 private fun LibraryHeader(
     directoryCount: Int,
     loaded: Boolean,
+    refreshing: Boolean,
     onOpenSettings: () -> Unit,
     onOpenDownloadManager: () -> Unit,
+    onRefresh: () -> Unit,
     prefs: DisplayPrefs,
     onPrefsChange: (DisplayPrefs) -> Unit,
     searchActive: Boolean,
@@ -562,14 +599,17 @@ private fun LibraryHeader(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        IconButton(onClick = onOpenDownloadManager) {
-            Icon(Icons.Rounded.FileDownload, contentDescription = "下载管理", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
         IconButton(onClick = onToggleSearch) {
             Icon(Icons.Rounded.Search, contentDescription = if (searchActive) "关闭搜索" else "搜索", tint = if (searchActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (loaded && directoryCount > 0) {
             SortMenuButton(prefs = prefs, onChange = onPrefsChange)
+        }
+        IconButton(onClick = onOpenDownloadManager) {
+            Icon(Icons.Rounded.FileDownload, contentDescription = "下载管理", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        IconButton(onClick = onRefresh, enabled = loaded && !refreshing) {
+            Icon(Icons.Rounded.Refresh, contentDescription = "刷新", tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         IconButton(onClick = onOpenSettings) {
             Icon(Icons.Rounded.Settings, contentDescription = "设置", tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -839,7 +879,15 @@ private fun DirectoryGrid(
     onDirectoryClick: (LibraryDirectory) -> Unit,
     onLongPress: (LibraryDirectory) -> Unit,
 ) {
+    val state = rememberLazyGridState()
+    // 排序字段或升降序变化后回到列表最顶层（首次组合/其他显示偏好变化不触发）。
+    LaunchedEffect(prefs.sortField, prefs.sortAscending) {
+        if (state.firstVisibleItemIndex != 0 || state.firstVisibleItemScrollOffset != 0) {
+            state.scrollToItem(0, 0)
+        }
+    }
     LazyVerticalGrid(
+        state = state,
         columns = GridCells.Adaptive(minSize = prefs.gridMinSizeDp.dp),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 108.dp),
@@ -872,7 +920,15 @@ private fun DirectoryStaggered(
     onDirectoryClick: (LibraryDirectory) -> Unit,
     onLongPress: (LibraryDirectory) -> Unit,
 ) {
+    val state = rememberLazyStaggeredGridState()
+    // 排序字段或升降序变化后回到列表最顶层（首次组合/其他显示偏好变化不触发）。
+    LaunchedEffect(prefs.sortField, prefs.sortAscending) {
+        if (state.firstVisibleItemIndex != 0 || state.firstVisibleItemScrollOffset != 0) {
+            state.scrollToItem(0, 0)
+        }
+    }
     LazyVerticalStaggeredGrid(
+        state = state,
         columns = StaggeredGridCells.Fixed(prefs.staggerColumns),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 108.dp),
@@ -904,7 +960,15 @@ private fun DirectoryList(
     onDirectoryClick: (LibraryDirectory) -> Unit,
     onLongPress: (LibraryDirectory) -> Unit,
 ) {
+    val state = rememberLazyListState()
+    // 排序字段或升降序变化后回到列表最顶层（首次组合/其他显示偏好变化不触发）。
+    LaunchedEffect(prefs.sortField, prefs.sortAscending) {
+        if (state.firstVisibleItemIndex != 0 || state.firstVisibleItemScrollOffset != 0) {
+            state.scrollToItem(0, 0)
+        }
+    }
     LazyColumn(
+        state = state,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 108.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
